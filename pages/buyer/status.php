@@ -85,20 +85,20 @@ $grup = [
   </header>
 
   <?php foreach ($grup as [$judulGrup, $daftar, $isRiwayat]): ?>
-  <section class="space-y-4">
-    <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-      <?= e($judulGrup) ?>
-      <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600"><?= count($daftar) ?></span>
-    </h2>
+    <section class="space-y-4">
+      <h2 class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <?= e($judulGrup) ?>
+        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600"><?= count($daftar) ?></span>
+      </h2>
 
-    <?php if (!$daftar): ?>
-    <p class="rounded-2xl border border-dashed border-slate-200 bg-white p-5 text-center text-sm text-slate-400">
-      <?= $isRiwayat ? 'Belum ada pesanan yang selesai atau ditolak.' : 'Tidak ada pesanan yang sedang berjalan.' ?>
-    </p>
-    <?php endif; ?>
+      <?php if (!$daftar): ?>
+        <p class="rounded-2xl border border-dashed border-slate-200 bg-white p-5 text-center text-sm text-slate-400">
+          <?= $isRiwayat ? 'Belum ada pesanan yang selesai atau ditolak.' : 'Tidak ada pesanan yang sedang berjalan.' ?>
+        </p>
+      <?php endif; ?>
 
-    <?php foreach ($daftar as $p): ?>
-    <?php
+      <?php foreach ($daftar as $p): ?>
+        <?php
         $idP         = (int) $p['id_pesanan'];
         $statusKey   = (string) $p['status_pesanan'];
         $dibatalkan  = $statusKey === 'dibatalkan';
@@ -111,130 +111,136 @@ $grup = [
         $lunas       = ($p['status_pembayaran'] ?? '') === 'lunas';
         $sorot       = $idP === $fokusId;
         ?>
-    <article id="pesanan-<?= $idP ?>"
-      class="rounded-2xl border bg-white p-5 shadow-sm <?= $sorot ? 'border-blue-400 ring-2 ring-blue-200' : 'border-slate-200' ?> <?= $isRiwayat ? 'opacity-90' : '' ?>">
+        <article id="pesanan-<?= $idP ?>"
+          class="rounded-2xl border bg-white p-5 shadow-sm <?= $sorot ? 'border-blue-400 ring-2 ring-blue-200' : 'border-slate-200' ?> <?= $isRiwayat ? 'opacity-90' : '' ?>">
 
-      <!-- Kepala kartu: tenant, antrean, status -->
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <p class="truncate text-base font-bold text-slate-900"><?= e($p['nama_tenant']) ?></p>
-          <p class="mt-0.5 text-xs text-slate-500">
-            Antrean <b class="text-blue-600">#<?= e($p['no_antrean']) ?></b>
-            · <span class="font-mono">#PSN-<?= $idP ?></span>
-            · <?= e(date('d M, H:i', strtotime($p['tanggal_pesanan']))) ?> WIB
-          </p>
-        </div>
-        <span class="rounded-full px-3 py-0.5 text-xs font-bold <?= $badgeKelas ?>"><?= e($judulStatus) ?></span>
-      </div>
-
-      <?php if ($pesanStatus !== ''): ?>
-      <p class="mt-3 text-sm <?= $dibatalkan ? 'text-rose-700' : 'text-slate-600' ?>"><?= e($pesanStatus) ?></p>
-      <?php endif; ?>
-
-      <!-- Progres -->
-      <?php if (!$dibatalkan): ?>
-      <div class="mt-4 space-y-2">
-        <div class="grid grid-cols-4 gap-2">
-          <?php for ($i = 1; $i <= 4; $i++): ?>
-          <div
-            class="h-2 rounded-full <?= $step >= $i ? 'bg-blue-600' : 'bg-slate-200' ?> <?= (!$isRiwayat && $step === $i && $i < 4 && $statusKey === 'diproses') ? 'animate-pulse' : '' ?>">
-          </div>
-          <?php endfor; ?>
-        </div>
-        <div class="grid grid-cols-4 text-center text-[11px] font-semibold text-slate-400">
-          <?php foreach (Pesanan::TAHAPAN as $idx => $tahap): ?>
-          <span
-            class="<?= $step >= $idx + 1 ? 'font-bold text-blue-600' : '' ?>"><?= e(Pesanan::STATUS_LABEL[$tahap]) ?></span>
-          <?php endforeach; ?>
-        </div>
-      </div>
-      <?php endif; ?>
-
-      <!-- Rincian menu -->
-      <details class="mt-4 rounded-xl bg-slate-50 p-3" <?= $isRiwayat ? '' : 'open' ?>>
-        <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-slate-500">
-          Rincian Menu (<?= count($items) ?>)
-        </summary>
-        <ul class="mt-3 divide-y divide-slate-200 text-sm">
-          <?php foreach ($items as $it): ?>
-          <li class="flex justify-between gap-3 py-2">
+          <!-- Kepala kartu: tenant, antrean, status -->
+          <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="font-semibold text-slate-900"><?= e($it['nama_menu']) ?></p>
-              <p class="text-xs text-slate-400"><?= (int) $it['jumlah'] ?>x @
-                Rp<?= number_format($it['harga_satuan'], 0, ',', '.') ?></p>
+              <p class="truncate text-base font-bold text-slate-900"><?= e($p['nama_tenant']) ?></p>
+              <p class="mt-0.5 text-xs text-slate-500">
+                Antrean <b class="text-blue-600">#<?= e($p['no_antrean']) ?></b>
+                · <span class="font-mono">#PSN-<?= $idP ?></span>
+                · <?= e(date('d M, H:i', strtotime($p['tanggal_pesanan']))) ?> WIB
+              </p>
             </div>
-            <span
-              class="shrink-0 font-semibold text-slate-900">Rp<?= number_format($it['subtotal'], 0, ',', '.') ?></span>
-          </li>
-          <?php endforeach; ?>
-          <?php if (!$items): ?>
-          <li class="py-2 text-xs text-slate-400">Belum ada rincian menu.</li>
-          <?php endif; ?>
-        </ul>
-      </details>
+            <span class="rounded-full px-3 py-0.5 text-xs font-bold <?= $badgeKelas ?>"><?= e($judulStatus) ?></span>
+          </div>
 
-      <!-- Total & pembayaran -->
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
-        <span class="text-xs text-slate-500">
-          <?php if ($metode !== ''): ?>
-          Bayar: <b class="text-slate-800"><?= e($metode) ?></b> ·
-          <?= $dibatalkan ? 'Dibatalkan' : ($lunas ? 'Lunas' : 'Belum lunas') ?>
+          <?php if ($pesanStatus !== ''): ?>
+            <p class="mt-3 text-sm <?= $dibatalkan ? 'text-rose-700' : 'text-slate-600' ?>"><?= e($pesanStatus) ?></p>
           <?php endif; ?>
-        </span>
-        <span class="text-base font-bold <?= $dibatalkan ? 'text-slate-400 line-through' : 'text-blue-600' ?>">
-          Rp<?= number_format($total, 0, ',', '.') ?>
-        </span>
-      </div>
 
-      <?php if ($dibatalkan): ?>
-      <a href="<?= e(url('pages/buyer/pilih_menu.php?tenant=' . (int) $p['id_tenant'])) ?>"
-        class="mt-3 inline-flex h-10 items-center rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
-        Pesan lagi di <?= e($p['nama_tenant']) ?>
-      </a>
-      <?php endif; ?>
-    </article>
-    <?php endforeach; ?>
-  </section>
+          <!-- Progres -->
+          <?php if (!$dibatalkan): ?>
+            <div class="mt-4 space-y-2">
+              <div class="grid grid-cols-4 gap-2">
+                <?php for ($i = 1; $i <= 4; $i++): ?>
+                  <div
+                    class="h-2 rounded-full <?= $step >= $i ? 'bg-blue-600' : 'bg-slate-200' ?> <?= (!$isRiwayat && $step === $i && $i < 4 && $statusKey === 'diproses') ? 'animate-pulse' : '' ?>">
+                  </div>
+                <?php endfor; ?>
+              </div>
+              <div class="grid grid-cols-4 text-center text-[11px] font-semibold text-slate-400">
+                <?php foreach (Pesanan::TAHAPAN as $idx => $tahap): ?>
+                  <span
+                    class="<?= $step >= $idx + 1 ? 'font-bold text-blue-600' : '' ?>"><?= e(Pesanan::STATUS_LABEL[$tahap]) ?></span>
+                <?php endforeach; ?>
+              </div>
+            </div>
+          <?php endif; ?>
+
+          <!-- Rincian menu -->
+          <details class="mt-4 rounded-xl bg-slate-50 p-3" <?= $isRiwayat ? '' : 'open' ?>>
+            <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-slate-500">
+              Rincian Menu (<?= count($items) ?>)
+            </summary>
+            <ul class="mt-3 divide-y divide-slate-200 text-sm">
+              <?php foreach ($items as $it): ?>
+                <li class="flex justify-between gap-3 py-2">
+                  <div class="min-w-0">
+                    <p class="font-semibold text-slate-900"><?= e($it['nama_menu']) ?></p>
+                    <p class="text-xs text-slate-400"><?= (int) $it['jumlah'] ?>x @
+                      Rp<?= number_format($it['harga_satuan'], 0, ',', '.') ?></p>
+                  </div>
+                  <span
+                    class="shrink-0 font-semibold text-slate-900">Rp<?= number_format($it['subtotal'], 0, ',', '.') ?></span>
+                </li>
+              <?php endforeach; ?>
+              <?php if (!$items): ?>
+                <li class="py-2 text-xs text-slate-400">Belum ada rincian menu.</li>
+              <?php endif; ?>
+            </ul>
+          </details>
+
+          <?php if (!empty($p['catatan'])): ?>
+            <p class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <b>Catatan:</b> <?= e($p['catatan']) ?>
+            </p>
+          <?php endif; ?>
+
+          <!-- Total & pembayaran -->
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
+            <span class="text-xs text-slate-500">
+              <?php if ($metode !== ''): ?>
+                Bayar: <b class="text-slate-800"><?= e($metode) ?></b> ·
+                <?= $dibatalkan ? 'Dibatalkan' : ($lunas ? 'Lunas' : 'Belum lunas') ?>
+              <?php endif; ?>
+            </span>
+            <span class="text-base font-bold <?= $dibatalkan ? 'text-slate-400 line-through' : 'text-blue-600' ?>">
+              Rp<?= number_format($total, 0, ',', '.') ?>
+            </span>
+          </div>
+
+          <?php if ($dibatalkan): ?>
+            <a href="<?= e(url('pages/buyer/pilih_menu.php?tenant=' . (int) $p['id_tenant'])) ?>"
+              class="mt-3 inline-flex h-10 items-center rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+              Pesan lagi di <?= e($p['nama_tenant']) ?>
+            </a>
+          <?php endif; ?>
+        </article>
+      <?php endforeach; ?>
+    </section>
   <?php endforeach; ?>
 </main>
 
 <!-- Auto-refresh: muat ulang kalau status pesanan mana pun berubah -->
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-  const container = document.getElementById('status-container');
-  if (!container) return;
+  document.addEventListener('DOMContentLoaded', () => {
+    const container = document.getElementById('status-container');
+    if (!container) return;
 
-  // Rapikan posisi ke pesanan yang baru dibuat
-  const fokus = <?= (int) $fokusId ?>;
-  if (fokus > 0) {
-    const el = document.getElementById('pesanan-' + fokus);
-    if (el) el.scrollIntoView({
-      block: 'center'
-    });
-  }
-
-  // Semua pesanan sudah final: tidak perlu cek lagi
-  if (container.dataset.adaAktif !== '1') return;
-
-  const tandaAwal = container.dataset.tanda;
-  const urlCek = container.dataset.urlCek;
-
-  const timer = setInterval(async () => {
-    try {
-      const response = await fetch(urlCek, {
-        cache: 'no-store'
+    // Rapikan posisi ke pesanan yang baru dibuat
+    const fokus = <?= (int) $fokusId ?>;
+    if (fokus > 0) {
+      const el = document.getElementById('pesanan-' + fokus);
+      if (el) el.scrollIntoView({
+        block: 'center'
       });
-      const result = await response.json();
-
-      if (result.success && result.tanda !== tandaAwal) {
-        clearInterval(timer);
-        location.reload();
-      }
-    } catch (error) {
-      console.error('Gagal memperbarui status:', error);
     }
-  }, 5000);
-});
+
+    // Semua pesanan sudah final: tidak perlu cek lagi
+    if (container.dataset.adaAktif !== '1') return;
+
+    const tandaAwal = container.dataset.tanda;
+    const urlCek = container.dataset.urlCek;
+
+    const timer = setInterval(async () => {
+      try {
+        const response = await fetch(urlCek, {
+          cache: 'no-store'
+        });
+        const result = await response.json();
+
+        if (result.success && result.tanda !== tandaAwal) {
+          clearInterval(timer);
+          location.reload();
+        }
+      } catch (error) {
+        console.error('Gagal memperbarui status:', error);
+      }
+    }, 5000);
+  });
 </script>
 
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

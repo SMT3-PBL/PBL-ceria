@@ -58,6 +58,9 @@ $itemKeranjang = $tenantTerpilih
   ? array_filter($_SESSION['cart'], fn($i) => (int)$i['id_tenant'] === $tenant_id)
   : [];
 
+// Satu catatan untuk seluruh pesanan tenant ini
+$catatanKeranjang = (string)($_SESSION['cart_catatan'][$tenant_id] ?? '');
+
 require __DIR__ . '/../../includes/header.php';
 ?>
 <main
@@ -74,20 +77,20 @@ require __DIR__ . '/../../includes/header.php';
     </div>
     <ul class="space-y-2">
       <?php foreach ($daftarTenant as $t): ?>
-      <li>
-        <a href="?tenant=<?= $t['id_tenant'] ?>&kategori=<?= urlencode($kategori_filter) ?>"
-          class="flex items-center gap-3 rounded-xl border <?= $tenant_id == $t['id_tenant'] ? 'border-primary bg-soft' : 'border-line bg-white' ?> p-3 text-sm">
-          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-surface font-bold text-muted">
-            <?= e(strtoupper(substr($t['nama_tenant'], 0, 2))) ?>
-          </span>
-          <span class="font-semibold text-ink"><?= e($t['nama_tenant']) ?></span>
-          <?php if (!empty($jumlahPerTenant[(int)$t['id_tenant']])): ?>
-          <span class="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">
-            <?= $jumlahPerTenant[(int)$t['id_tenant']] ?>
-          </span>
-          <?php endif; ?>
-        </a>
-      </li>
+        <li>
+          <a href="?tenant=<?= $t['id_tenant'] ?>&kategori=<?= urlencode($kategori_filter) ?>"
+            class="flex items-center gap-3 rounded-xl border <?= $tenant_id == $t['id_tenant'] ? 'border-primary bg-soft' : 'border-line bg-white' ?> p-3 text-sm">
+            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-surface font-bold text-muted">
+              <?= e(strtoupper(substr($t['nama_tenant'], 0, 2))) ?>
+            </span>
+            <span class="font-semibold text-ink"><?= e($t['nama_tenant']) ?></span>
+            <?php if (!empty($jumlahPerTenant[(int)$t['id_tenant']])): ?>
+              <span class="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">
+                <?= $jumlahPerTenant[(int)$t['id_tenant']] ?>
+              </span>
+            <?php endif; ?>
+          </a>
+        </li>
       <?php endforeach; ?>
     </ul>
   </aside>
@@ -111,10 +114,10 @@ require __DIR__ . '/../../includes/header.php';
       foreach ($kategoriList as $kat):
         $isActive = ($kategori_filter === $kat);
       ?>
-      <a href="?tenant=<?= $tenant_id ?>&kategori=<?= urlencode($kat) ?>"
-        class="shrink-0 rounded-full px-4 py-1.5 font-medium transition <?= $isActive ? 'bg-primary text-white' : 'bg-surface text-muted hover:bg-line' ?>">
-        <?= $kat ?>
-      </a>
+        <a href="?tenant=<?= $tenant_id ?>&kategori=<?= urlencode($kat) ?>"
+          class="shrink-0 rounded-full px-4 py-1.5 font-medium transition <?= $isActive ? 'bg-primary text-white' : 'bg-surface text-muted hover:bg-line' ?>">
+          <?= $kat ?>
+        </a>
       <?php endforeach; ?>
     </nav>
 
@@ -122,28 +125,28 @@ require __DIR__ . '/../../includes/header.php';
     <h2 class="sr-only">Daftar Menu</h2>
     <ul class="space-y-3">
       <?php if (empty($menuList)): ?>
-      <p class="py-6 text-center text-sm text-muted">Belum ada menu di kategori ini.</p>
+        <p class="py-6 text-center text-sm text-muted">Belum ada menu di kategori ini.</p>
       <?php endif; ?>
 
       <?php foreach ($menuList as $m): ?>
-      <li class="flex items-center justify-between gap-3 rounded-xl border border-line bg-white p-4">
-        <div class="min-w-0 pr-2">
-          <p class="font-semibold text-ink"><?= e($m['nama_menu']) ?></p>
-          <p class="mt-0.5 text-sm text-muted"><?= e($m['deskripsi']) ?></p>
-          <p class="mt-1.5 font-bold text-ink">Rp<?= number_format($m['harga'], 0, ',', '.') ?></p>
-        </div>
-        <div class="shrink-0">
-          <form action="handlers/keranjang.php" method="POST">
-            <input type="hidden" name="id_menu" value="<?= $m['id_menu'] ?>">
-            <input type="hidden" name="id_tenant" value="<?= $tenant_id ?>">
-            <input type="hidden" name="kategori" value="<?= e($kategori_filter) ?>">
-            <button type="submit" name="action" value="add"
-              class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white whitespace-nowrap hover:bg-primary-dark transition shadow-sm">
-              <span>+</span> Tambah
-            </button>
-          </form>
-        </div>
-      </li>
+        <li class="flex items-center justify-between gap-3 rounded-xl border border-line bg-white p-4">
+          <div class="min-w-0 pr-2">
+            <p class="font-semibold text-ink"><?= e($m['nama_menu']) ?></p>
+            <p class="mt-0.5 text-sm text-muted"><?= e($m['deskripsi']) ?></p>
+            <p class="mt-1.5 font-bold text-ink">Rp<?= number_format($m['harga'], 0, ',', '.') ?></p>
+          </div>
+          <div class="shrink-0">
+            <form action="handlers/keranjang.php" method="POST">
+              <input type="hidden" name="id_menu" value="<?= $m['id_menu'] ?>">
+              <input type="hidden" name="id_tenant" value="<?= $tenant_id ?>">
+              <input type="hidden" name="kategori" value="<?= e($kategori_filter) ?>">
+              <button type="submit" name="action" value="add"
+                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white whitespace-nowrap hover:bg-primary-dark transition shadow-sm">
+                <span>+</span> Tambah
+              </button>
+            </form>
+          </div>
+        </li>
       <?php endforeach; ?>
     </ul>
   </section>
@@ -161,31 +164,45 @@ require __DIR__ . '/../../includes/header.php';
       $total = 0;
       if (empty($itemKeranjang)):
       ?>
-      <p class="py-4 text-center text-sm text-muted">Belum ada menu yang dipilih.</p>
-      <?php else:
+        <p class="py-4 text-center text-sm text-muted">Belum ada menu yang dipilih.</p>
+        <?php else:
         foreach ($itemKeranjang as $id => $item):
           $subtotal = $item['harga'] * $item['jumlah'];
           $total += $subtotal;
         ?>
-      <li class="flex items-center justify-between py-3 text-sm">
-        <div class="min-w-0 pr-2">
-          <p class="font-semibold text-ink"><?= $item['jumlah'] ?>&times; <?= e($item['nama_menu']) ?></p>
-          <p class="text-xs text-muted">Rp<?= number_format($subtotal, 0, ',', '.') ?></p>
-        </div>
-        <div class="shrink-0">
-          <form action="handlers/keranjang.php" method="POST">
-            <input type="hidden" name="id_menu" value="<?= $id ?>">
-            <input type="hidden" name="id_tenant" value="<?= $tenant_id ?>">
-            <input type="hidden" name="kategori" value="<?= e($kategori_filter) ?>">
-            <input type="hidden" name="action" value="decrease">
-            <button type="submit"
-              class="grid size-8 place-items-center rounded bg-surface text-base font-bold text-ink hover:bg-line transition">&minus;</button>
-          </form>
-        </div>
-      </li>
+          <li class="py-3 text-sm">
+            <div class="flex items-center justify-between">
+              <div class="min-w-0 pr-2">
+                <p class="font-semibold text-ink"><?= $item['jumlah'] ?>&times; <?= e($item['nama_menu']) ?></p>
+                <p class="text-xs text-muted">Rp<?= number_format($subtotal, 0, ',', '.') ?></p>
+              </div>
+              <div class="shrink-0">
+                <form action="handlers/keranjang.php" method="POST">
+                  <input type="hidden" name="id_menu" value="<?= $id ?>">
+                  <input type="hidden" name="id_tenant" value="<?= $tenant_id ?>">
+                  <input type="hidden" name="kategori" value="<?= e($kategori_filter) ?>">
+                  <input type="hidden" name="action" value="decrease">
+                  <button type="submit"
+                    class="grid size-8 place-items-center rounded bg-surface text-base font-bold text-ink hover:bg-line transition">&minus;</button>
+                </form>
+              </div>
+            </div>
+          </li>
       <?php endforeach;
       endif; ?>
     </ul>
+
+    <?php if (!empty($itemKeranjang)): ?>
+      <!-- Catatan untuk seluruh pesanan tenant ini -->
+      <div class="mt-4 space-y-2">
+        <label for="catatan-pesanan" class="block text-xs font-bold uppercase tracking-wider text-muted">Catatan
+          Pesanan</label>
+        <!-- Ikut terkirim bersama tombol Lanjut Pembayaran (form="form-lanjut") -->
+        <textarea id="catatan-pesanan" name="catatan" form="form-lanjut" rows="2" maxlength="200"
+          placeholder="Mis. tanpa sambal, es batu dipisah"
+          class="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"><?= e($catatanKeranjang) ?></textarea>
+      </div>
+    <?php endif; ?>
 
     <div class="mt-4 rounded-lg bg-surface p-3 text-sm">
       <p class="flex justify-between font-bold text-ink">
@@ -194,8 +211,10 @@ require __DIR__ . '/../../includes/header.php';
       </p>
     </div>
 
-    <form action="<?= url('pages/buyer/checkout.php') ?>" method="get" class="mt-4">
+    <form id="form-lanjut" action="handlers/keranjang.php" method="POST" class="mt-4">
       <input type="hidden" name="id_tenant" value="<?= $tenant_id ?>">
+      <input type="hidden" name="kategori" value="<?= e($kategori_filter) ?>">
+      <input type="hidden" name="action" value="lanjut">
       <button type="submit" <?= empty($itemKeranjang) ? 'disabled' : '' ?>
         class="flex h-12 w-full items-center justify-center rounded-lg bg-primary font-semibold text-white hover:bg-primary-dark transition shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
         Lanjut Pembayaran

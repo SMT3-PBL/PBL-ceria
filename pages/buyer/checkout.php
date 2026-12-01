@@ -28,7 +28,8 @@ foreach ($itemCheckout as $item) {
   $totalTagihan += $item['harga'] * $item['jumlah'];
 }
 
-$tenantNama = $tenantTerpilih['nama_tenant'];
+$tenantNama     = $tenantTerpilih['nama_tenant'];
+$catatanPesanan = trim((string)($_SESSION['cart_catatan'][$idTenant] ?? ''));
 $qrPath     = !empty($tenantTerpilih['qr_pembayaran'])
   ? 'uploads/qris/' . $tenantTerpilih['qr_pembayaran']
   : null;
@@ -88,11 +89,11 @@ $sesi = sesi_pembeli();
           <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Scan QRIS Stand <?= e($tenantNama) ?></p>
           <div class="my-4 flex justify-center">
             <?php if ($qrPath): ?>
-              <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <img src="<?= url($qrPath) ?>" alt="QRIS <?= e($tenantNama) ?>" class="size-48 object-contain">
-              </div>
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <img src="<?= url($qrPath) ?>" alt="QRIS <?= e($tenantNama) ?>" class="size-48 object-contain">
+            </div>
             <?php else: ?>
-              <p class="text-sm text-rose-600">Tenant ini belum mengunggah QRIS. Silakan pilih pembayaran tunai.</p>
+            <p class="text-sm text-rose-600">Tenant ini belum mengunggah QRIS. Silakan pilih pembayaran tunai.</p>
             <?php endif; ?>
           </div>
           <p class="text-xs text-slate-500">Transfer tepat sebesar:
@@ -145,18 +146,25 @@ $sesi = sesi_pembeli();
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Menu Yang Dipesan</h2>
         <ul class="mt-3 divide-y divide-slate-100 text-sm">
           <?php foreach ($itemCheckout as $item): ?>
-            <li class="flex justify-between py-2">
-              <div>
-                <p class="font-semibold text-slate-900"><?= (int)$item['jumlah'] ?>x <?= e($item['nama_menu']) ?></p>
-                <p class="text-xs text-slate-400">@ Rp<?= number_format($item['harga'], 0, ',', '.') ?></p>
-              </div>
-              <span class="font-semibold text-slate-900">
-                Rp<?= number_format($item['harga'] * $item['jumlah'], 0, ',', '.') ?>
-              </span>
-            </li>
+          <li class="flex justify-between py-2">
+            <div>
+              <p class="font-semibold text-slate-900"><?= (int)$item['jumlah'] ?>x <?= e($item['nama_menu']) ?></p>
+              <p class="text-xs text-slate-400">@ Rp<?= number_format($item['harga'], 0, ',', '.') ?></p>
+            </div>
+            <span class="font-semibold text-slate-900">
+              Rp<?= number_format($item['harga'] * $item['jumlah'], 0, ',', '.') ?>
+            </span>
+          </li>
           <?php endforeach; ?>
         </ul>
       </div>
+
+      <?php if ($catatanPesanan !== ''): ?>
+      <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-700">Catatan Pesanan</h2>
+        <p class="mt-1 text-amber-900"><?= e($catatanPesanan) ?></p>
+      </div>
+      <?php endif; ?>
 
       <div class="rounded-lg bg-slate-50 p-3">
         <div class="flex justify-between text-base font-bold text-slate-900">
@@ -169,31 +177,31 @@ $sesi = sesi_pembeli();
 </main>
 
 <script>
-  function switchMetode(metode) {
-    const boxQris = document.getElementById('boxQris');
-    const boxTunai = document.getElementById('boxTunai');
-    const inputBukti = document.getElementById('bukti_bayar');
-    const lblQris = document.getElementById('lblQris');
-    const lblTunai = document.getElementById('lblTunai');
+function switchMetode(metode) {
+  const boxQris = document.getElementById('boxQris');
+  const boxTunai = document.getElementById('boxTunai');
+  const inputBukti = document.getElementById('bukti_bayar');
+  const lblQris = document.getElementById('lblQris');
+  const lblTunai = document.getElementById('lblTunai');
 
-    if (metode === 'qris') {
-      boxQris.classList.remove('hidden');
-      boxTunai.classList.add('hidden');
-      inputBukti.required = true;
+  if (metode === 'qris') {
+    boxQris.classList.remove('hidden');
+    boxTunai.classList.add('hidden');
+    inputBukti.required = true;
 
-      lblQris.className =
-        'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-blue-600 bg-blue-50/60 p-3 text-sm font-semibold text-blue-700 transition';
-      lblTunai.className =
-        'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-200 p-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50';
-    } else {
-      boxQris.classList.add('hidden');
-      boxTunai.classList.remove('hidden');
-      inputBukti.required = false;
+    lblQris.className =
+      'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-blue-600 bg-blue-50/60 p-3 text-sm font-semibold text-blue-700 transition';
+    lblTunai.className =
+      'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-200 p-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50';
+  } else {
+    boxQris.classList.add('hidden');
+    boxTunai.classList.remove('hidden');
+    inputBukti.required = false;
 
-      lblTunai.className =
-        'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-blue-600 bg-blue-50/60 p-3 text-sm font-semibold text-blue-700 transition';
-      lblQris.className =
-        'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-200 p-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50';
-    }
+    lblTunai.className =
+      'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-blue-600 bg-blue-50/60 p-3 text-sm font-semibold text-blue-700 transition';
+    lblQris.className =
+      'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-200 p-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50';
   }
+}
 </script>

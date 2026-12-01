@@ -61,7 +61,7 @@ class Pesanan {
     }
 
     $stmt = $pdo->prepare(
-      "SELECT p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan,
+      "SELECT p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan, p.catatan,
             s.nama AS nama_pembeli, s.no_meja,
             b.metode_bayar, b.status_pembayaran, b.bukti_bayar,
             COALESCE(SUM(d.subtotal), 0) AS total,
@@ -72,7 +72,7 @@ class Pesanan {
         LEFT JOIN pembayaran b ON b.id_pesanan = p.id_pesanan
         LEFT JOIN detail_pesanan d ON d.id_pesanan = p.id_pesanan
         WHERE " . implode(' AND ', $where) . "
-        GROUP BY p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan,
+        GROUP BY p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan, p.catatan,
             s.nama, s.no_meja, b.metode_bayar, b.status_pembayaran, b.bukti_bayar
         ORDER BY CASE p.status_pesanan
             WHEN 'menunggu_pembayaran' THEN 1 WHEN 'diterima' THEN 2
@@ -114,7 +114,7 @@ class Pesanan {
   /** Semua pesanan milik satu sesi pembeli (semua tenant), terbaru dulu. */
   public static function daftarBySesi(PDO $pdo, int $idSesi): array {
     $stmt = $pdo->prepare(
-      "SELECT p.id_pesanan, p.no_antrean, p.id_tenant, p.status_pesanan, p.tanggal_pesanan,
+      "SELECT p.id_pesanan, p.no_antrean, p.id_tenant, p.status_pesanan, p.tanggal_pesanan, p.catatan,
               t.nama_tenant, b.metode_bayar, b.status_pembayaran
          FROM pesanan p
          JOIN tenant t ON t.id_tenant = p.id_tenant

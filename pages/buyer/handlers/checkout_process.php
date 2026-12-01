@@ -62,6 +62,10 @@ foreach ($itemCheckout as $idMenu => $item) {
   ];
 }
 
+// Catatan untuk pesanan ini (satu catatan per tenant, opsional; kosong = NULL)
+$catatanPesanan = mb_substr(trim((string)($_SESSION['cart_catatan'][$idTenant] ?? '')), 0, 200);
+$catatanPesanan = $catatanPesanan !== '' ? $catatanPesanan : null;
+
 // 3. Validasi & simpan bukti bayar (hanya QRIS)
 $namaFileBukti = null;
 $folder = __DIR__ . '/../../../uploads/bukti/';
@@ -115,10 +119,10 @@ try {
 
   $langkah = 'insert pesanan';
   $st = $pdo->prepare(
-    "INSERT INTO pesanan (no_antrean, id_tenant, id_sesi)
-     VALUES (?, ?, ?) RETURNING id_pesanan"
+    "INSERT INTO pesanan (no_antrean, id_tenant, id_sesi, catatan)
+     VALUES (?, ?, ?, ?) RETURNING id_pesanan"
   );
-  $st->execute([$noAntrean, $idTenant, $sesi['id_sesi']]);
+  $st->execute([$noAntrean, $idTenant, $sesi['id_sesi'], $catatanPesanan]);
   cek_db($pdo, $langkah);
   $idPesanan = (int)$st->fetchColumn();
 
@@ -157,6 +161,7 @@ try {
 foreach (array_keys($itemCheckout) as $idMenu) {
   unset($_SESSION['cart'][$idMenu]);
 }
+unset($_SESSION['cart_catatan'][$idTenant]);
 
 header('Location: ' . url('pages/buyer/status.php?id_pesanan=' . $idPesanan));
 exit;
