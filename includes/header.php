@@ -65,27 +65,15 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
         <span>Food Court</span>
       </span>
 
-<<<<<<< Updated upstream
-        <!-- Tombol Login Admin / Penjual di Pojok Kanan Atas -->
-        <div>
-          <a href="<?= url('pages/auth/login.php') ?>"
-            class="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-line sm:text-sm">
-            Login
-          </a>
-        </div>
-      </div>
-    </header>
-=======
       <!-- Tombol Login Admin / Penjual di Pojok Kanan Atas -->
-      <!-- <div>
+      <div>
         <a href="<?= url('pages/auth/login.php') ?>"
           class="inline-flex items-center justify-center rounded-lg border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-line sm:text-sm">
           Login
         </a>
-      </div> -->
+      </div>
     </div>
   </header>
->>>>>>> Stashed changes
 
     <!-- Header Buyer / Pembeli (Tanpa Tombol Logout) -->
   <?php elseif ($role === 'buyer'):
@@ -129,20 +117,6 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
           </span>
           <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
         </p>
-
-        <!-- Informasi Pelanggan -->
-        <div class="ml-auto flex items-center gap-3 lg:ml-auto">
-          <span class="whitespace-nowrap rounded-full border border-line bg-soft px-3 py-1 text-xs font-bold text-ink">
-            Meja No. <span data-pemesan-meja><?= e($sesi['no_meja'] ?? '-') ?></span>
-          </span>
-
-          <p class="hidden items-center gap-3 whitespace-nowrap border-l border-line pl-3 text-right text-sm leading-tight lg:flex">
-            <span>
-              <span class="block font-bold text-ink" data-pemesan-nama><?= e($nama !== '' ? $nama : 'Pengunjung') ?></span>
-            </span>
-            <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
-          </p>
-        </div>
       </div>
     </div>
   </header>
@@ -199,13 +173,13 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
         </a>
 
         <!-- Navigasi Staf -->
-        <nav aria-label="Navigasi utama"
+        <!-- <nav aria-label="Navigasi utama"
           class="order-3 -mx-4 mt-2 flex w-[calc(100%+2rem)] border-t border-line/60 px-4 text-sm font-semibold lg:order-none lg:mx-0 lg:ml-auto lg:mt-0 lg:w-auto lg:border-0 lg:px-0">
           <?php foreach ($menuStaf as $kunci => [$tujuan, $label]): ?>
             <a href="<?= url($tujuan) ?>" <?= $active === $kunci ? ' aria-current="page"' : '' ?>
               class="flex-1 border-b-2 border-transparent whitespace-nowrap px-1 py-3 text-center text-muted hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary lg:flex-none lg:px-1 lg:py-2 lg:mx-3"><?= $label ?></a>
           <?php endforeach; ?>
-        </nav>
+        </nav> -->
           <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
         </p>
         <?php else: ?>
