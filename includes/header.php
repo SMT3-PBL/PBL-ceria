@@ -130,8 +130,6 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
           <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
         </p>
 
-
-<<<<<<< Updated upstream
         <!-- Informasi Pelanggan -->
         <div class="ml-auto flex items-center gap-3 lg:ml-auto">
           <span class="whitespace-nowrap rounded-full border border-line bg-soft px-3 py-1 text-xs font-bold text-ink">
@@ -145,8 +143,6 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
             <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
           </p>
         </div>
-=======
->>>>>>> Stashed changes
       </div>
     </div>
   </header>
@@ -200,7 +196,6 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
             <span class="block font-bold text-ink"><?= e($tenant['nama_tenant'] ?? '-') ?></span>
             <span class="block text-xs text-muted">Tenant #<?= (int) ($tenant['id_tenant'] ?? 0) ?></span>
           </span>
-<<<<<<< Updated upstream
         </a>
 
         <!-- Navigasi Staf -->
@@ -211,7 +206,6 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
               class="flex-1 border-b-2 border-transparent whitespace-nowrap px-1 py-3 text-center text-muted hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary lg:flex-none lg:px-1 lg:py-2 lg:mx-3"><?= $label ?></a>
           <?php endforeach; ?>
         </nav>
-=======
           <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
         </p>
         <?php else: ?>
@@ -223,7 +217,6 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
           <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
         </p>
         <?php endif; ?>
->>>>>>> Stashed changes
 
         <a href="<?= url('pages/auth/handlers/logout.php') ?>" aria-label="Keluar" title="Keluar"
           class="grid size-10 place-items-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger"><?= $ikon['keluar'] ?></a>
