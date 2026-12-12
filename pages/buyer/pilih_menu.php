@@ -58,6 +58,12 @@ $itemKeranjang = $tenantTerpilih
   ? array_filter($_SESSION['cart'], fn($i) => (int)$i['id_tenant'] === $tenant_id)
   : [];
 
+// Total tagihan tenant ini
+$total = 0;
+foreach ($itemKeranjang as $item) {
+  $total += $item['harga'] * $item['jumlah'];
+}
+
 // Satu catatan untuk seluruh pesanan tenant ini
 $catatanKeranjang = (string)($_SESSION['cart_catatan'][$tenant_id] ?? '');
 
@@ -67,7 +73,7 @@ require __DIR__ . '/../../includes/header.php';
   class="mx-auto grid max-w-7xl grid-cols-1 gap-4 p-4 pb-28 md:grid-cols-[minmax(0,1fr)_320px] md:pb-6 lg:grid-cols-[300px_minmax(0,1fr)_330px] lg:gap-5">
 
   <!-- Daftar Tenant -->
-  <aside
+  <aside id="daftar-tenant"
     class="h-fit min-w-0 rounded-xl border border-line bg-white p-4 md:col-span-2 lg:sticky lg:top-24 lg:col-span-1">
     <div class="mb-3 flex items-center justify-between gap-2">
       <h2 class="text-xs font-bold uppercase tracking-wider text-muted">Daftar Tenant</h2>
@@ -77,26 +83,25 @@ require __DIR__ . '/../../includes/header.php';
     </div>
     <ul class="space-y-2">
       <?php foreach ($daftarTenant as $t): ?>
-        <li>
-          <a href="?tenant=<?= $t['id_tenant'] ?>&kategori=<?= urlencode($kategori_filter) ?>"
-            class="flex items-center gap-3 rounded-xl border <?= $tenant_id == $t['id_tenant'] ? 'border-primary bg-soft' : 'border-line bg-white' ?> p-3 text-sm">
-            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-surface font-bold text-muted">
-              <?= e(strtoupper(substr($t['nama_tenant'], 0, 2))) ?>
-            </span>
-            <span class="font-semibold text-ink"><?= e($t['nama_tenant']) ?></span>
-            <?php if (!empty($jumlahPerTenant[(int)$t['id_tenant']])): ?>
-              <span class="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">
-                <?= $jumlahPerTenant[(int)$t['id_tenant']] ?>
-              </span>
-            <?php endif; ?>
-          </a>
-        </li>
+      <?php $badge = $jumlahPerTenant[(int)$t['id_tenant']] ?? 0; ?>
+      <li>
+        <a href="?tenant=<?= (int)$t['id_tenant'] ?>&kategori=<?= urlencode($kategori_filter) ?>" data-spa
+          data-tenant-link data-id-tenant="<?= (int)$t['id_tenant'] ?>"
+          class="flex items-center gap-3 rounded-xl border <?= $tenant_id == $t['id_tenant'] ? 'border-primary bg-soft' : 'border-line bg-white' ?> p-3 text-sm">
+          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-surface font-bold text-muted">
+            <?= e(strtoupper(substr($t['nama_tenant'], 0, 2))) ?>
+          </span>
+          <span class="font-semibold text-ink"><?= e($t['nama_tenant']) ?></span>
+          <span data-badge <?= $badge ? '' : 'hidden' ?>
+            class="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white"><?= $badge ?></span>
+        </a>
+      </li>
       <?php endforeach; ?>
     </ul>
   </aside>
 
   <!-- Daftar Menu & Kategori -->
-  <section class="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-5">
+  <section id="panel-menu" class="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-5">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <p class="text-xs font-bold uppercase tracking-wider text-primary">Tenant Terpilih</p>
@@ -114,10 +119,10 @@ require __DIR__ . '/../../includes/header.php';
       foreach ($kategoriList as $kat):
         $isActive = ($kategori_filter === $kat);
       ?>
-        <a href="?tenant=<?= $tenant_id ?>&kategori=<?= urlencode($kat) ?>"
-          class="shrink-0 rounded-full px-4 py-1.5 font-medium transition <?= $isActive ? 'bg-primary text-white' : 'bg-surface text-muted hover:bg-line' ?>">
-          <?= $kat ?>
-        </a>
+      <a href="?tenant=<?= $tenant_id ?>&kategori=<?= urlencode($kat) ?>" data-spa
+        class="shrink-0 rounded-full px-4 py-1.5 font-medium transition <?= $isActive ? 'bg-primary text-white' : 'bg-surface text-muted hover:bg-line' ?>">
+        <?= $kat ?>
+      </a>
       <?php endforeach; ?>
     </nav>
 
@@ -125,89 +130,74 @@ require __DIR__ . '/../../includes/header.php';
     <h2 class="sr-only">Daftar Menu</h2>
     <ul class="space-y-3">
       <?php if (empty($menuList)): ?>
-        <p class="py-6 text-center text-sm text-muted">Belum ada menu di kategori ini.</p>
+      <li class="py-6 text-center text-sm text-muted">Belum ada menu di kategori ini.</li>
       <?php endif; ?>
 
       <?php foreach ($menuList as $m): ?>
-        <li class="flex items-center justify-between gap-3 rounded-xl border border-line bg-white p-4">
-          <div class="min-w-0 pr-2">
-            <p class="font-semibold text-ink"><?= e($m['nama_menu']) ?></p>
-            <p class="mt-0.5 text-sm text-muted"><?= e($m['deskripsi']) ?></p>
-            <p class="mt-1.5 font-bold text-ink">Rp<?= number_format($m['harga'], 0, ',', '.') ?></p>
+      <?php
+        $idMenu = (int)$m['id_menu'];
+        $qty    = (int)($_SESSION['cart'][$idMenu]['jumlah'] ?? 0);
+        ?>
+      <li class="flex items-center justify-between gap-3 rounded-xl border border-line bg-white p-4">
+        <div class="min-w-0 pr-2">
+          <p class="font-semibold text-ink"><?= e($m['nama_menu']) ?></p>
+          <p class="mt-0.5 text-sm text-muted"><?= e($m['deskripsi']) ?></p>
+          <p class="mt-1.5 font-bold text-ink">Rp<?= number_format($m['harga'], 0, ',', '.') ?></p>
+        </div>
+
+        <!-- Tombol Tambah berubah jadi stepper (- jumlah +) setelah masuk keranjang -->
+        <div class="shrink-0" data-menu-ctl="<?= $idMenu ?>" data-qty="<?= $qty ?>">
+          <div data-role="add" <?= $qty > 0 ? 'hidden' : '' ?>>
+            <button type="button" data-cart-action="add" data-id-menu="<?= $idMenu ?>"
+              class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white whitespace-nowrap hover:bg-primary-dark transition shadow-sm">
+              <span>+</span> Tambah
+            </button>
           </div>
-          <div class="shrink-0">
-            <form action="handlers/keranjang.php" method="POST">
-              <input type="hidden" name="id_menu" value="<?= $m['id_menu'] ?>">
-              <input type="hidden" name="id_tenant" value="<?= $tenant_id ?>">
-              <input type="hidden" name="kategori" value="<?= e($kategori_filter) ?>">
-              <button type="submit" name="action" value="add"
-                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white whitespace-nowrap hover:bg-primary-dark transition shadow-sm">
-                <span>+</span> Tambah
-              </button>
-            </form>
+          <div data-role="stepper" <?= $qty > 0 ? '' : 'hidden' ?>>
+            <div class="inline-flex items-center gap-1 rounded-lg bg-soft p-1">
+              <button type="button" data-cart-action="decrease" data-id-menu="<?= $idMenu ?>"
+                aria-label="Kurangi <?= e($m['nama_menu']) ?>"
+                class="grid size-9 place-items-center rounded-md bg-white text-lg font-bold text-primary shadow-sm hover:bg-line transition">&minus;</button>
+              <span data-qty-text aria-live="polite"
+                class="w-8 text-center text-sm font-bold text-ink"><?= $qty ?></span>
+              <button type="button" data-cart-action="add" data-id-menu="<?= $idMenu ?>"
+                aria-label="Tambah <?= e($m['nama_menu']) ?>"
+                class="grid size-9 place-items-center rounded-md bg-primary text-lg font-bold text-white shadow-sm hover:bg-primary-dark transition">+</button>
+            </div>
           </div>
-        </li>
+        </div>
+      </li>
       <?php endforeach; ?>
     </ul>
   </section>
 
   <!-- Keranjang Belanja (per tenant) -->
-  <aside class="h-fit rounded-xl border-2 border-primary/70 bg-white p-4 shadow-sm md:sticky md:top-24">
+  <aside id="panel-keranjang" data-id-tenant="<?= $tenant_id ?>"
+    class="h-fit rounded-xl border-2 border-primary/70 bg-white p-4 shadow-sm md:sticky md:top-24">
     <div class="flex items-start justify-between gap-2">
       <span
         class="rounded-md bg-soft px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary">Keranjang</span>
-      <span class="text-xs font-semibold text-muted"><?= count($itemKeranjang) ?> Jenis Menu</span>
+      <span id="keranjang-jenis" class="text-xs font-semibold text-muted"><?= count($itemKeranjang) ?> Jenis Menu</span>
     </div>
 
-    <ul class="mt-4 divide-y divide-dashed divide-line">
-      <?php
-      $total = 0;
-      if (empty($itemKeranjang)):
-      ?>
-        <p class="py-4 text-center text-sm text-muted">Belum ada menu yang dipilih.</p>
-        <?php else:
-        foreach ($itemKeranjang as $id => $item):
-          $subtotal = $item['harga'] * $item['jumlah'];
-          $total += $subtotal;
-        ?>
-          <li class="py-3 text-sm">
-            <div class="flex items-center justify-between">
-              <div class="min-w-0 pr-2">
-                <p class="font-semibold text-ink"><?= $item['jumlah'] ?>&times; <?= e($item['nama_menu']) ?></p>
-                <p class="text-xs text-muted">Rp<?= number_format($subtotal, 0, ',', '.') ?></p>
-              </div>
-              <div class="shrink-0">
-                <form action="handlers/keranjang.php" method="POST">
-                  <input type="hidden" name="id_menu" value="<?= $id ?>">
-                  <input type="hidden" name="id_tenant" value="<?= $tenant_id ?>">
-                  <input type="hidden" name="kategori" value="<?= e($kategori_filter) ?>">
-                  <input type="hidden" name="action" value="decrease">
-                  <button type="submit"
-                    class="grid size-8 place-items-center rounded bg-surface text-base font-bold text-ink hover:bg-line transition">&minus;</button>
-                </form>
-              </div>
-            </div>
-          </li>
-      <?php endforeach;
-      endif; ?>
+    <ul id="keranjang-list" class="mt-4 divide-y divide-dashed divide-line">
+      <?php require __DIR__ . '/../../includes/keranjang_isi.php'; ?>
     </ul>
 
-    <?php if (!empty($itemKeranjang)): ?>
-      <!-- Catatan untuk seluruh pesanan tenant ini -->
-      <div class="mt-4 space-y-2">
-        <label for="catatan-pesanan" class="block text-xs font-bold uppercase tracking-wider text-muted">Catatan
-          Pesanan</label>
-        <!-- Ikut terkirim bersama tombol Lanjut Pembayaran (form="form-lanjut") -->
-        <textarea id="catatan-pesanan" name="catatan" form="form-lanjut" rows="2" maxlength="200"
-          placeholder="Mis. tanpa sambal, es batu dipisah"
-          class="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"><?= e($catatanKeranjang) ?></textarea>
-      </div>
-    <?php endif; ?>
+    <!-- Catatan untuk seluruh pesanan tenant ini (muncul kalau keranjang ada isinya) -->
+    <div id="catatan-wrap" class="mt-4 space-y-2" <?= empty($itemKeranjang) ? 'hidden' : '' ?>>
+      <label for="catatan-pesanan" class="block text-xs font-bold uppercase tracking-wider text-muted">Catatan
+        Pesanan</label>
+      <!-- Ikut terkirim bersama tombol Lanjut Pembayaran (form="form-lanjut") -->
+      <textarea id="catatan-pesanan" name="catatan" form="form-lanjut" rows="2" maxlength="200"
+        placeholder="Mis. tanpa sambal, es batu dipisah"
+        class="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"><?= e($catatanKeranjang) ?></textarea>
+    </div>
 
     <div class="mt-4 rounded-lg bg-surface p-3 text-sm">
       <p class="flex justify-between font-bold text-ink">
         <span>Total Tagihan</span>
-        <span class="text-primary">Rp<?= number_format($total, 0, ',', '.') ?></span>
+        <span id="keranjang-total" class="text-primary">Rp<?= number_format($total, 0, ',', '.') ?></span>
       </p>
     </div>
 
@@ -215,13 +205,218 @@ require __DIR__ . '/../../includes/header.php';
       <input type="hidden" name="id_tenant" value="<?= $tenant_id ?>">
       <input type="hidden" name="kategori" value="<?= e($kategori_filter) ?>">
       <input type="hidden" name="action" value="lanjut">
-      <button type="submit" <?= empty($itemKeranjang) ? 'disabled' : '' ?>
+      <button id="btn-lanjut" type="submit" <?= empty($itemKeranjang) ? 'disabled' : '' ?>
         class="flex h-12 w-full items-center justify-center rounded-lg bg-primary font-semibold text-white hover:bg-primary-dark transition shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
         Lanjut Pembayaran
       </button>
     </form>
   </aside>
 </main>
+
+<script>
+(() => {
+  const ENDPOINT = 'handlers/keranjang_ajax.php';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const tenantAktif = () => $('#panel-keranjang')?.dataset.idTenant || '';
+
+  let antrean = Promise.resolve(); // request keranjang dikirim berurutan
+  let tertunda = 0; // jumlah request keranjang yang belum selesai
+
+  // ---------- Util ----------
+  async function kirim(data) {
+    const fd = new FormData();
+    Object.entries(data).forEach(([k, v]) => fd.append(k, v));
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'fetch'
+      },
+    });
+    try {
+      return await res.json();
+    } catch {
+      return {
+        ok: false,
+        pesan: 'Terjadi kesalahan di server.'
+      };
+    }
+  }
+
+  function toast(pesan) {
+    let t = $('#toast-keranjang');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'toast-keranjang';
+      t.setAttribute('role', 'status');
+      t.style.cssText = 'position:fixed;left:50%;bottom:6rem;transform:translateX(-50%);' +
+        'background:#1f2937;color:#fff;padding:.6rem 1rem;border-radius:.5rem;font-size:.875rem;' +
+        'z-index:60;box-shadow:0 4px 12px rgba(0,0,0,.2);transition:opacity .2s;opacity:0;pointer-events:none;';
+      document.body.appendChild(t);
+    }
+    t.textContent = pesan;
+    t.style.opacity = '1';
+    clearTimeout(t._t);
+    t._t = setTimeout(() => {
+      t.style.opacity = '0';
+    }, 2500);
+  }
+
+  // ---------- Tampilan ----------
+  function setControl(ctl, qty) {
+    ctl.dataset.qty = qty;
+    $('[data-role="add"]', ctl).hidden = qty > 0;
+    $('[data-role="stepper"]', ctl).hidden = qty <= 0;
+    $('[data-qty-text]', ctl).textContent = qty;
+  }
+
+  function renderBadges(badges) {
+    $$('[data-tenant-link]').forEach(a => {
+      const n = badges[a.dataset.idTenant] || 0;
+      const b = $('[data-badge]', a);
+      b.textContent = n;
+      b.hidden = n === 0;
+    });
+  }
+
+  // Perbarui perubahan angka langsung (tanpa menunggu server) supaya terasa cepat
+  function optimis(action, idMenu) {
+    const ctl = $(`[data-menu-ctl="${idMenu}"]`);
+    if (!ctl) return;
+    const sekarang = parseInt(ctl.dataset.qty || '0', 10);
+    const baru = action === 'add' ? Math.min(99, sekarang + 1) : Math.max(0, sekarang - 1);
+    setControl(ctl, baru);
+  }
+
+  // Terapkan keadaan dari server (hanya kalau tidak ada request lain yang menunggu)
+  function terapkan(res, tenant) {
+    if (!res || tertunda > 0 || res.qty === undefined) return;
+    if (res.badges) renderBadges(res.badges);
+    if (tenant !== tenantAktif()) return; // user sudah pindah tenant
+    $$('[data-menu-ctl]').forEach(ctl => setControl(ctl, res.qty[ctl.dataset.menuCtl] || 0));
+    $('#keranjang-list').innerHTML = res.html;
+    $('#keranjang-jenis').textContent = res.jenis + ' Jenis Menu';
+    $('#keranjang-total').textContent = res.total_text;
+    $('#catatan-wrap').hidden = res.jenis === 0;
+    $('#btn-lanjut').disabled = res.jenis === 0;
+  }
+
+  // ---------- Tambah / kurang ----------
+  function aksi(action, idMenu) {
+    const tenant = tenantAktif();
+    optimis(action, idMenu);
+    tertunda++;
+    antrean = antrean.then(async () => {
+      let res = null;
+      try {
+        res = await kirim({
+          action,
+          id_menu: idMenu,
+          id_tenant: tenant
+        });
+      } catch {
+        /* koneksi putus */
+      }
+      tertunda--;
+
+      if (!res) {
+        toast('Koneksi bermasalah, coba lagi.');
+      } else if (!res.ok) {
+        toast(res.pesan || 'Gagal memperbarui keranjang.');
+      }
+      // Gagal atau tidak ada data? Ambil keadaan terbaru supaya tampilan kembali benar
+      if (!res || res.qty === undefined) {
+        try {
+          res = await kirim({
+            action: 'state',
+            id_tenant: tenant
+          });
+        } catch {
+          res = null;
+        }
+      }
+      terapkan(res, tenant);
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-cart-action]');
+    if (btn) {
+      aksi(btn.dataset.cartAction, btn.dataset.idMenu);
+    }
+  });
+
+  // ---------- Catatan pesanan (disimpan ke sesi supaya tidak hilang saat pindah tenant) ----------
+  let timerCatatan;
+
+  function simpanCatatan() {
+    const ta = $('#catatan-pesanan');
+    if (!ta) return;
+    const tenant = tenantAktif();
+    antrean = antrean.then(() => kirim({
+      action: 'catatan',
+      id_tenant: tenant,
+      catatan: ta.value
+    })).catch(() => {});
+  }
+  document.addEventListener('input', e => {
+    if (e.target.id === 'catatan-pesanan') {
+      clearTimeout(timerCatatan);
+      timerCatatan = setTimeout(simpanCatatan, 800);
+    }
+  });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'catatan-pesanan') {
+      clearTimeout(timerCatatan);
+      simpanCatatan();
+    }
+  });
+
+  // ---------- Ganti tenant / kategori tanpa refresh ----------
+  let muatKe = 0;
+  async function muat(url, dorongHistori) {
+    const id = ++muatKe;
+    const main = $('main');
+    main.style.transition = 'opacity .15s';
+    main.style.opacity = '.55';
+    try {
+      await antrean; // tunggu perubahan keranjang yang masih berjalan
+      const res = await fetch(url, {
+        credentials: 'same-origin'
+      });
+      if (!res.ok) throw new Error('gagal');
+      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      const bagian = ['#daftar-tenant', '#panel-menu', '#panel-keranjang'];
+      if (bagian.some(s => !$(s, doc))) throw new Error('halaman tidak sesuai');
+      if (id !== muatKe) return; // sudah ada klik yang lebih baru
+      bagian.forEach(s => $(s).replaceWith(document.importNode($(s, doc), true)));
+      if (dorongHistori) history.pushState(null, '', url);
+      if (window.innerWidth < 1024) {
+        $('#panel-menu').scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        });
+      }
+    } catch {
+      location.href = url; // cadangan: pindah halaman biasa
+    } finally {
+      if (id === muatKe) main.style.opacity = '';
+    }
+  }
+
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-spa]');
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (a.href === location.href) return;
+    muat(a.href, true);
+  });
+
+  window.addEventListener('popstate', () => muat(location.href, false));
+})();
+</script>
 </body>
 
 </html>

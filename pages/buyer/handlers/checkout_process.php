@@ -1,6 +1,8 @@
 <?php
+// handlers/checkout_process
 require_once __DIR__ . '/../../../includes/init.php';
 require_once __DIR__ . '/../../../models/Menu.php';
+require_once __DIR__ . '/../../../models/Pesanan.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   die('DEBUG: request bukan POST.');
@@ -90,71 +92,21 @@ if ($metode === 'qris') {
   }
 }
 
-// 4. Simpan dalam satu transaksi
-function cek_db(PDO $pdo, string $langkah): void {
-  $e = $pdo->errorInfo();
-  if (!empty($e[0]) && $e[0] !== '00000') {
-    throw new Exception("[$langkah] " . $e[0] . ' - ' . ($e[2] ?? ''));
-  }
-}
-
-$langkah = 'mulai transaksi';
+// 4. Simpan lewat model (transaksi diurus di dalam Pesanan::buat)
 try {
-  $pdo->beginTransaction();
-  cek_db($pdo, $langkah);
-
-  $langkah = 'kunci antrean';
-  $pdo->exec('SELECT pg_advisory_xact_lock(' . (int)$idTenant . ')');
-  cek_db($pdo, $langkah);
-
-  $langkah = 'hitung no_antrean';
-  $st = $pdo->prepare(
-    "SELECT COALESCE(MAX(no_antrean), 0) + 1
-       FROM pesanan
-      WHERE id_tenant = ? AND tanggal_antrean = CURRENT_DATE"
+  $idPesanan = Pesanan::buat(
+    $pdo,
+    $idTenant,
+    (int)$sesi['id_sesi'],
+    $catatanPesanan,
+    $metode,
+    (float)$total,
+    $namaFileBukti,
+    $baris
   );
-  $st->execute([$idTenant]);
-  cek_db($pdo, $langkah);
-  $noAntrean = (int)$st->fetchColumn();
-
-  $langkah = 'insert pesanan';
-  $st = $pdo->prepare(
-    "INSERT INTO pesanan (no_antrean, id_tenant, id_sesi, catatan)
-     VALUES (?, ?, ?, ?) RETURNING id_pesanan"
-  );
-  $st->execute([$noAntrean, $idTenant, $sesi['id_sesi'], $catatanPesanan]);
-  cek_db($pdo, $langkah);
-  $idPesanan = (int)$st->fetchColumn();
-
-  $langkah = 'insert detail_pesanan';
-  $stDetail = $pdo->prepare(
-    "INSERT INTO detail_pesanan (id_pesanan, id_menu, nama_menu, harga_satuan, jumlah, subtotal)
-     VALUES (?, ?, ?, ?, ?, ?)"
-  );
-  foreach ($baris as $b) {
-    $stDetail->execute([
-      $idPesanan,
-      $b['id_menu'],
-      $b['nama_menu'],
-      $b['harga'],
-      $b['jumlah'],
-      $b['subtotal'],
-    ]);
-    cek_db($pdo, $langkah);
-  }
-
-  $langkah = 'insert pembayaran';
-  $pdo->prepare(
-    "INSERT INTO pembayaran (id_pesanan, metode_bayar, jumlah_bayar, bukti_bayar)
-     VALUES (?, ?, ?, ?)"
-  )->execute([$idPesanan, $metode, $total, $namaFileBukti]);
-  cek_db($pdo, $langkah);
-
-  $pdo->commit();
 } catch (Throwable $e) {
-  if ($pdo->inTransaction()) $pdo->rollBack();
   if ($namaFileBukti) @unlink($folder . $namaFileBukti);
-  die('DEBUG [' . $langkah . ']: ' . htmlspecialchars($e->getMessage()));
+  die('DEBUG: ' . htmlspecialchars($e->getMessage()));
 }
 
 // 5. Kosongkan item tenant ini dari keranjang

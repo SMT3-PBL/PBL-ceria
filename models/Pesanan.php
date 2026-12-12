@@ -27,15 +27,75 @@ class Pesanan {
     return (int) $stmt->fetchColumn();
   }
 
+  /**
+   * Buat pesanan beserta detail item dalam satu transaksi.
+   * $baris: tiap elemen berisi id_menu, nama_menu, harga, jumlah, subtotal.
+   * Mengembalikan id_pesanan baru. Melempar exception jika gagal (sudah di-rollback).
+   */
+  public static function buat(
+    PDO $pdo,
+    int $idTenant,
+    int $idSesi,
+    ?string $catatan,
+    string $metode,
+    float $total,
+    ?string $buktiBayar,
+    array $baris
+  ): int {
+    $pdo->beginTransaction();
+    try {
+      // Kunci per tenant supaya no_antrean tidak kembar saat checkout bersamaan
+      $pdo->prepare('SELECT pg_advisory_xact_lock(?)')->execute([$idTenant]);
+
+      $st = $pdo->prepare(
+        'SELECT COALESCE(MAX(no_antrean), 0) + 1
+           FROM pesanan
+          WHERE id_tenant = ? AND tanggal_antrean = CURRENT_DATE'
+      );
+      $st->execute([$idTenant]);
+      $noAntrean = (int) $st->fetchColumn();
+
+      $st = $pdo->prepare(
+        'INSERT INTO pesanan (no_antrean, id_tenant, id_sesi, catatan,
+                              metode_bayar, jumlah_bayar, bukti_bayar)
+         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id_pesanan'
+      );
+      $st->execute([$noAntrean, $idTenant, $idSesi, $catatan, $metode, $total, $buktiBayar]);
+      $idPesanan = (int) $st->fetchColumn();
+
+      $stDetail = $pdo->prepare(
+        'INSERT INTO detail_pesanan (id_pesanan, id_menu, nama_menu, harga_satuan, jumlah, subtotal)
+         VALUES (?, ?, ?, ?, ?, ?)'
+      );
+      foreach ($baris as $b) {
+        $stDetail->execute([
+          $idPesanan,
+          $b['id_menu'],
+          $b['nama_menu'],
+          $b['harga'],
+          $b['jumlah'],
+          $b['subtotal'],
+        ]);
+      }
+
+      $pdo->commit();
+      return $idPesanan;
+    } catch (Throwable $e) {
+      if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+      }
+      throw $e;
+    }
+  }
+
   /** Pendapatan, jumlah pesanan aktif, dan porsi terjual untuk hari ini. */
   public static function statistikHariIni(PDO $pdo, int $idTenant): array {
     $stmt = $pdo->prepare(
       "SELECT
-            COALESCE(SUM(CASE WHEN b.status_pembayaran = 'lunas' AND p.status_pesanan <> 'dibatalkan' THEN d.subtotal ELSE 0 END), 0) AS pendapatan,
+            COALESCE(SUM(CASE WHEN p.status_pembayaran = 'lunas' AND p.status_pesanan <> 'dibatalkan' THEN d.subtotal ELSE 0 END), 0) AS pendapatan,
             COUNT(DISTINCT CASE WHEN p.status_pesanan NOT IN ('selesai', 'dibatalkan') THEN p.id_pesanan END) AS pesanan_aktif,
             COALESCE(SUM(CASE WHEN p.status_pesanan <> 'dibatalkan' THEN d.jumlah ELSE 0 END), 0) AS porsi
         FROM pesanan p
-        LEFT JOIN pembayaran b ON b.id_pesanan = p.id_pesanan
         LEFT JOIN detail_pesanan d ON d.id_pesanan = p.id_pesanan
         WHERE p.id_tenant = ? AND p.tanggal_pesanan::date = CURRENT_DATE"
     );
@@ -63,17 +123,16 @@ class Pesanan {
     $stmt = $pdo->prepare(
       "SELECT p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan, p.catatan,
             s.nama AS nama_pembeli, s.no_meja,
-            b.metode_bayar, b.status_pembayaran, b.bukti_bayar,
+            p.metode_bayar, p.status_pembayaran, p.bukti_bayar,
             COALESCE(SUM(d.subtotal), 0) AS total,
             COALESCE(SUM(d.jumlah), 0) AS porsi,
             string_agg(d.nama_menu || ' × ' || d.jumlah, ', ' ORDER BY d.id_detail) AS ringkasan_menu
         FROM pesanan p
         JOIN sesi_pembeli s ON s.id_sesi = p.id_sesi
-        LEFT JOIN pembayaran b ON b.id_pesanan = p.id_pesanan
         LEFT JOIN detail_pesanan d ON d.id_pesanan = p.id_pesanan
         WHERE " . implode(' AND ', $where) . "
         GROUP BY p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan, p.catatan,
-            s.nama, s.no_meja, b.metode_bayar, b.status_pembayaran, b.bukti_bayar
+            s.nama, s.no_meja, p.metode_bayar, p.status_pembayaran, p.bukti_bayar
         ORDER BY CASE p.status_pesanan
             WHEN 'menunggu_pembayaran' THEN 1 WHEN 'diterima' THEN 2
             WHEN 'diproses' THEN 3 WHEN 'siap_diambil' THEN 4 ELSE 5 END,
@@ -86,11 +145,9 @@ class Pesanan {
   /** Detail satu pesanan milik tenant. null jika tidak ditemukan. */
   public static function detail(PDO $pdo, int $idPesanan, int $idTenant): ?array {
     $stmt = $pdo->prepare(
-      "SELECT p.*, s.nama AS nama_pembeli, s.no_meja,
-              b.metode_bayar, b.jumlah_bayar, b.status_pembayaran, b.bukti_bayar
+      "SELECT p.*, s.nama AS nama_pembeli, s.no_meja
           FROM pesanan p
           JOIN sesi_pembeli s ON s.id_sesi = p.id_sesi
-          LEFT JOIN pembayaran b ON b.id_pesanan = p.id_pesanan
           WHERE p.id_pesanan = ? AND p.id_tenant = ?"
     );
     $stmt->execute([$idPesanan, $idTenant]);
@@ -115,10 +172,9 @@ class Pesanan {
   public static function daftarBySesi(PDO $pdo, int $idSesi): array {
     $stmt = $pdo->prepare(
       "SELECT p.id_pesanan, p.no_antrean, p.id_tenant, p.status_pesanan, p.tanggal_pesanan, p.catatan,
-              t.nama_tenant, b.metode_bayar, b.status_pembayaran
+              t.nama_tenant, p.metode_bayar, p.status_pembayaran
          FROM pesanan p
          JOIN tenant t ON t.id_tenant = p.id_tenant
-         LEFT JOIN pembayaran b ON b.id_pesanan = p.id_pesanan
         WHERE p.id_sesi = ?
         ORDER BY p.tanggal_pesanan DESC, p.id_pesanan DESC"
     );
@@ -172,13 +228,10 @@ class Pesanan {
     return $status === false ? null : (string) $status;
   }
 
-  /** Status pembayaran pesanan milik tenant ('lunas' / 'belum_lunas'). null jika tidak ada data pembayaran. */
+  /** Status pembayaran pesanan milik tenant ('lunas' / 'belum_lunas'). null jika pesanan tidak ada / bukan milik tenant. */
   public static function statusPembayaran(PDO $pdo, int $idPesanan, int $idTenant): ?string {
     $stmt = $pdo->prepare(
-      'SELECT b.status_pembayaran
-         FROM pembayaran b
-         JOIN pesanan p ON p.id_pesanan = b.id_pesanan
-        WHERE b.id_pesanan = ? AND p.id_tenant = ?'
+      'SELECT status_pembayaran FROM pesanan WHERE id_pesanan = ? AND id_tenant = ?'
     );
     $stmt->execute([$idPesanan, $idTenant]);
     $status = $stmt->fetchColumn();
@@ -211,37 +264,24 @@ class Pesanan {
     return $stmt->rowCount() > 0;
   }
 
-  /** Konfirmasi pembayaran jadi lunas. true jika ada baris yang berubah. */
+  /**
+   * Konfirmasi pembayaran jadi lunas. true jika ada baris yang berubah.
+   * Satu UPDATE sudah atomik, jadi tidak perlu transaksi manual.
+   * Pesanan yang menunggu pembayaran otomatis naik ke tahap 'diterima'.
+   */
   public static function konfirmasiPembayaran(PDO $pdo, int $idPesanan, int $idTenant): bool {
     $stmt = $pdo->prepare(
-      "UPDATE pembayaran b
-              SET status_pembayaran = 'lunas', waktu_konfirmasi = now()
-              FROM pesanan p
-              WHERE b.id_pesanan = p.id_pesanan
-                  AND b.id_pesanan = ? AND p.id_tenant = ?
-                  AND p.status_pesanan <> 'dibatalkan'
-                  AND b.status_pembayaran = 'belum_lunas'
-                  AND (b.metode_bayar = 'tunai' OR b.bukti_bayar IS NOT NULL)"
+      "UPDATE pesanan
+          SET status_pembayaran = 'lunas',
+              waktu_konfirmasi = now(),
+              status_pesanan = CASE WHEN status_pesanan = 'menunggu_pembayaran'
+                                    THEN 'diterima' ELSE status_pesanan END
+        WHERE id_pesanan = ? AND id_tenant = ?
+          AND status_pesanan <> 'dibatalkan'
+          AND status_pembayaran = 'belum_lunas'
+          AND (metode_bayar = 'tunai' OR bukti_bayar IS NOT NULL)"
     );
-    $pdo->beginTransaction();
-    try {
-      $stmt->execute([$idPesanan, $idTenant]);
-      $berhasil = $stmt->rowCount() > 0;
-
-      if ($berhasil) {
-        // Pesanan yang menunggu pembayaran otomatis masuk tahap 'diterima'
-        $naik = $pdo->prepare(
-          "UPDATE pesanan SET status_pesanan = 'diterima'
-            WHERE id_pesanan = ? AND id_tenant = ? AND status_pesanan = 'menunggu_pembayaran'"
-        );
-        $naik->execute([$idPesanan, $idTenant]);
-      }
-
-      $pdo->commit();
-      return $berhasil;
-    } catch (Throwable $e) {
-      $pdo->rollBack();
-      throw $e;
-    }
+    $stmt->execute([$idPesanan, $idTenant]);
+    return $stmt->rowCount() > 0;
   }
 }
