@@ -2,6 +2,7 @@
 -- Skema database: Sistem Pemesanan Multi-Tenant Berbasis QR Code Meja
 -- DBMS : PostgreSQL 10 atau lebih baru (memakai GENERATED ... AS IDENTITY)
 -- Cara : jalankan sekali pada database yang masih kosong
+-- Versi: 6 tabel (data pembayaran sudah menyatu di tabel pesanan)
 -- =====================================================================
 
 BEGIN;
@@ -63,23 +64,35 @@ CREATE TABLE sesi_pembeli (
 
 -- ---------------------------------------------------------------------
 -- 5. Pesanan (satu pesanan = satu tenant = satu sesi pembeli)
+--    Data pembayaran ikut di tabel ini (satu pesanan = satu pembayaran).
 -- ---------------------------------------------------------------------
 CREATE TABLE pesanan (
-  id_pesanan      INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  tanggal_pesanan TIMESTAMPTZ NOT NULL DEFAULT now(),
-  no_antrean      INTEGER     NOT NULL CHECK (no_antrean > 0),
-  tanggal_antrean DATE        NOT NULL DEFAULT CURRENT_DATE,
-  status_pesanan  VARCHAR(25) NOT NULL DEFAULT 'menunggu_pembayaran'
-                  CHECK (status_pesanan IN (
-                    'menunggu_pembayaran',
-                    'diterima',
-                    'diproses',
-                    'siap_diambil',
-                    'selesai',
-                    'dibatalkan'
-                  )),
-  id_tenant       INTEGER NOT NULL REFERENCES tenant (id_tenant),
-  id_sesi         INTEGER NOT NULL REFERENCES sesi_pembeli (id_sesi),
+  id_pesanan        INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tanggal_pesanan   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  no_antrean        INTEGER     NOT NULL CHECK (no_antrean > 0),
+  tanggal_antrean   DATE        NOT NULL DEFAULT CURRENT_DATE,
+  status_pesanan    VARCHAR(25) NOT NULL DEFAULT 'menunggu_pembayaran'
+                    CHECK (status_pesanan IN (
+                      'menunggu_pembayaran',
+                      'diterima',
+                      'diproses',
+                      'siap_diambil',
+                      'selesai',
+                      'dibatalkan'
+                    )),
+  catatan           VARCHAR(200),
+  id_tenant         INTEGER NOT NULL REFERENCES tenant (id_tenant),
+  id_sesi           INTEGER NOT NULL REFERENCES sesi_pembeli (id_sesi),
+
+  -- data pembayaran
+  metode_bayar      VARCHAR(10)    NOT NULL
+                    CHECK (metode_bayar IN ('qris', 'tunai')),
+  jumlah_bayar      NUMERIC(12, 2) NOT NULL CHECK (jumlah_bayar >= 0),
+  bukti_bayar       TEXT,
+  status_pembayaran VARCHAR(15)    NOT NULL DEFAULT 'belum_lunas'
+                    CHECK (status_pembayaran IN ('belum_lunas', 'lunas')),
+  waktu_konfirmasi  TIMESTAMPTZ,
+
   -- nomor antrean tidak boleh kembar pada tenant dan hari yang sama
   UNIQUE (id_tenant, tanggal_antrean, no_antrean)
 );
@@ -98,22 +111,6 @@ CREATE TABLE detail_pesanan (
   -- jika menu dihapus, riwayat pesanan tetap ada (id_menu menjadi NULL)
   id_menu      INTEGER
                REFERENCES menu (id_menu) ON DELETE SET NULL
-);
-
--- ---------------------------------------------------------------------
--- 7. Pembayaran (satu pesanan memiliki satu pembayaran)
--- ---------------------------------------------------------------------
-CREATE TABLE pembayaran (
-  id_pembayaran     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  metode_bayar      VARCHAR(10)    NOT NULL
-                    CHECK (metode_bayar IN ('qris', 'tunai')),
-  jumlah_bayar      NUMERIC(12, 2) NOT NULL CHECK (jumlah_bayar >= 0),
-  bukti_bayar       TEXT,
-  status_pembayaran VARCHAR(15)    NOT NULL DEFAULT 'belum_lunas'
-                    CHECK (status_pembayaran IN ('belum_lunas', 'lunas')),
-  waktu_konfirmasi  TIMESTAMPTZ,
-  id_pesanan        INTEGER NOT NULL UNIQUE
-                    REFERENCES pesanan (id_pesanan) ON DELETE CASCADE
 );
 
 -- ---------------------------------------------------------------------
