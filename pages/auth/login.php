@@ -37,6 +37,12 @@ require __DIR__ . '/../../includes/header.php';
 
       <button type="submit" class="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-white transition hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 h-12 w-full">Masuk</button>
     </form>
+    <!-- Tombol Kembali ke Dashboard -->
+    <div class="mt-4 border-t border-line/60 pt-4">
+      <a href="<?= e(url('index.php')) ?>" class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-outline bg-white px-5 text-sm font-semibold text-muted transition hover:bg-soft hover:text-ink">
+        <span aria-hidden="true">←</span> Kembali ke Dashboard
+      </a>
+    </div>
   </section>
 </main>
 </body>
