@@ -28,10 +28,10 @@ if (!$tenant) {
 
     <!-- Tampilkan Error jika ada -->
     <?php if (isset($_SESSION['error'])): ?>
-      <div class="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm">
-        <?= htmlspecialchars($_SESSION['error']) ?>
-        <?php unset($_SESSION['error']); ?>
-      </div>
+    <div class="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm">
+      <?= htmlspecialchars($_SESSION['error']) ?>
+      <?php unset($_SESSION['error']); ?>
+    </div>
     <?php endif; ?>
 
     <form action="handlers/edit_process.php" method="POST" enctype="multipart/form-data" class="space-y-4">
@@ -39,19 +39,20 @@ if (!$tenant) {
       <!-- Input Tersembunyi  -->
       <input type="hidden" name="id_tenant" value="<?= htmlspecialchars($tenant['id_tenant']) ?>">
       <input type="hidden" name="id_pengguna" value="<?= htmlspecialchars($tenant['id_pengguna']) ?>">
-      <input type="hidden" name="qris_lama" value="<?= htmlspecialchars($tenant['qris'] ?? '') ?>">
-
+      <input type="hidden" name="qris_lama" value="<?= htmlspecialchars($tenant['qr_pembayaran'] ?? '') ?>">
       <!-- Data Tenant -->
       <section class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
         <h2 class="text-sm font-bold mb-4">Data Tenant</h2>
 
         <label for="nama_tenant" class="block text-xs font-semibold mb-1.5">Nama Tenant</label>
-        <input id="nama_tenant" name="nama_tenant" type="text" required value="<?= htmlspecialchars($tenant['nama_tenant']) ?>"
+        <input id="nama_tenant" name="nama_tenant" type="text" required
+          value="<?= htmlspecialchars($tenant['nama_tenant']) ?>"
           class="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
 
         <label for="qris" class="block text-xs font-semibold mt-4 mb-1.5">Ganti Gambar QRIS</label>
         <div class="flex items-center gap-3 mb-2">
-          <label for="qris" class="cursor-pointer px-3.5 py-2 rounded-md bg-blue-50 text-brand text-xs font-semibold hover:bg-blue-100">
+          <label for="qris"
+            class="cursor-pointer px-3.5 py-2 rounded-md bg-blue-50 text-brand text-xs font-semibold hover:bg-blue-100">
             Choose File
           </label>
           <span id="file-name" class="text-xs text-slate-500">No file chosen</span>
@@ -61,12 +62,15 @@ if (!$tenant) {
 
         <!-- Tampilkan hanya jika QRIS sudah ada: @if($tenant->gambar_qris) -->
         <?php if (!empty($tenant['qr_pembayaran'])): ?>
-          <p class="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
-            QRIS saat ini: <span class="font-bold text-slate-700"><?= htmlspecialchars($tenant['qr_pembayaran']) ?></span>. Kosongkan jika tidak ingin mengganti.
-          </p>
+        <p class="flex items-center gap-1.5 text-[11px] text-slate-500">
+          <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          QRIS saat ini: <span
+            class="font-bold text-slate-700"><?= htmlspecialchars($tenant['qr_pembayaran']) ?></span>. Kosongkan jika
+          tidak ingin mengganti.
+        </p>
         <?php endif; ?>
       </section>
 
@@ -75,7 +79,8 @@ if (!$tenant) {
         <h2 class="text-sm font-bold mb-4">Akun Penjual Tenant</h2>
 
         <label for="nama_penjual" class="block text-xs font-semibold mb-1.5">Nama Penjual</label>
-        <input id="nama_penjual" name="nama_penjual" type="text" required value="<?= htmlspecialchars($tenant['nama_penjual']) ?>"
+        <input id="nama_penjual" name="nama_penjual" type="text" required
+          value="<?= htmlspecialchars($tenant['nama_penjual']) ?>"
           class="w-full h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand">
 
         <label for="email" class="block text-xs font-semibold mt-4 mb-1.5">Email</label>

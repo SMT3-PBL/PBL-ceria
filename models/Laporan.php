@@ -57,15 +57,17 @@ class Laporan {
       "SELECT p.id_pesanan, p.no_antrean,
               (p.tanggal_pesanan AT TIME ZONE :z) AS waktu_pesan,
               sp.nama AS nama_pembeli, sp.no_meja,
-              pb.metode_bayar,
+              p.metode_bayar,
+              p.status_pembayaran,
+              p.jumlah_bayar,
               SUM(d.jumlah)   AS total_item,
               SUM(d.subtotal) AS total
          FROM pesanan p
-         JOIN detail_pesanan d      ON d.id_pesanan = p.id_pesanan
-         JOIN sesi_pembeli sp       ON sp.id_sesi = p.id_sesi
-         LEFT JOIN pembayaran pb    ON pb.id_pesanan = p.id_pesanan
+         JOIN detail_pesanan d  ON d.id_pesanan = p.id_pesanan
+         JOIN sesi_pembeli sp   ON sp.id_sesi = p.id_sesi
         WHERE " . self::FILTER . "
-        GROUP BY p.id_pesanan, p.no_antrean, p.tanggal_pesanan, sp.nama, sp.no_meja, pb.metode_bayar
+        GROUP BY p.id_pesanan, p.no_antrean, p.tanggal_pesanan, sp.nama, sp.no_meja,
+                 p.metode_bayar, p.status_pembayaran, p.jumlah_bayar
         ORDER BY p.tanggal_pesanan DESC"
     );
     $st->execute($this->params($idTenant, $dari, $sampai));
