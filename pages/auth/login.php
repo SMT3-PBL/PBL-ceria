@@ -17,6 +17,12 @@ require __DIR__ . '/../../includes/header.php';
 
   <section class="rounded-2xl bg-white p-4 shadow-[0_2px_12px_rgba(11,28,48,0.06)] ring-1 ring-line/60 sm:p-6 sm:!p-8">
 
+    <!-- Keterangan Hak Akses Login -->
+    <div class="mb-6 text-center">
+      <h1 class="text-lg font-bold text-ink">Halaman Login</h1>
+      <p class="mt-1 text-sm text-muted">Halaman ini khusus untuk <span class="font-semibold text-ink">Penjual</span> dan <span class="font-semibold text-ink">Admin</span>.</p>
+    </div>
+
     <form id="formLogin" action="handlers/login_process.php" method="post" class="space-y-4">
 
       <!--Input Email-->

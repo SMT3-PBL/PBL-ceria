@@ -38,9 +38,9 @@ require __DIR__ . '/../../../includes/header.php';
 
 // URL: ?dari=2026-11-01&sampai=2026-11-05
 
-foreach ($_GET as $key => $value) {
-  echo "$key = $value<br>";
-}
+// foreach ($_GET as $key => $value) {
+//   echo "$key = $value<br>";
+// }
 ?>
 
 <main class="mx-auto max-w-6xl space-y-4 p-4 pb-10 sm:p-6 lg:space-y-6">
