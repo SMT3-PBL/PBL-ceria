@@ -5,7 +5,9 @@ class Tenant
 {
     private PDO $pdo;
     public function __construct(PDO $pdo)
-    {   $this->pdo = $pdo; }
+    {
+        $this->pdo = $pdo;
+    }
 
     /** Semua tenant + akun penjualnya (untuk dashboard admin). */
     public function semua(): array
@@ -158,64 +160,48 @@ class Tenant
         return $stmt->fetch() ? true : false;
     }
 
-public function hapus($id_tenant) {
+    /**
+     * Hapus tenant beserta semua datanya dan akun penjualnya.
+     * Mengembalikan nama file QRIS (string, bisa kosong) supaya file-nya dihapus pemanggil,atau false kalau tenant tidak ditemukan.
+     */
+    public function hapus($id_tenant)
+    {
         try {
-            // Sabuk pengaman dihidupkan
             $this->pdo->beginTransaction();
 
             $stmtInfo = $this->pdo->prepare("SELECT id_pengguna, qr_pembayaran FROM tenant WHERE id_tenant = ?");
-            if (!$stmtInfo->execute([$id_tenant])) {
-                throw new Exception("Gagal mengambil info Tenant.");
-            }
+            $stmtInfo->execute([$id_tenant]);
             $info = $stmtInfo->fetch(PDO::FETCH_ASSOC);
 
             if (!$info) {
                 $this->pdo->rollBack();
-                return false; 
+                return false;
             }
 
-            // === PELACAK ERROR MANUAL ===
-            
-            // 1. Hapus Detail Pesanan
-            $stmt1 = $this->pdo->prepare("DELETE FROM detail_pesanan WHERE id_pesanan IN (SELECT id_pesanan FROM pesanan WHERE id_tenant = ?)");
-            if (!$stmt1->execute([$id_tenant])) {
-                throw new Exception("Error di tabel detail_pesanan: " . $stmt1->errorInfo()[2]);
+            // Urutan dari anak ke induk. Kalau ada error, PDO melempar exception
+            // (dan transaksi dibatalkan di catch), jadi tidak perlu cek execute() satu per satu.
+            $langkah = [
+                'detail_pesanan' => "DELETE FROM detail_pesanan
+                              WHERE id_pesanan IN (SELECT id_pesanan FROM pesanan WHERE id_tenant = ?)",
+                'pesanan'        => "DELETE FROM pesanan WHERE id_tenant = ?",
+                'menu'           => "DELETE FROM menu WHERE id_tenant = ?",
+                'tenant'         => "DELETE FROM tenant WHERE id_tenant = ?",
+            ];
+
+            foreach ($langkah as $tabel => $sql) {
+                try {
+                    $this->pdo->prepare($sql)->execute([$id_tenant]);
+                } catch (PDOException $e) {
+                    throw new Exception("Error di tabel $tabel: " . $e->getMessage(), 0, $e);
+                }
             }
 
-            // 2. Hapus Pembayaran
-            $stmt2 = $this->pdo->prepare("DELETE FROM pembayaran WHERE id_pesanan IN (SELECT id_pesanan FROM pesanan WHERE id_tenant = ?)");
-            if (!$stmt2->execute([$id_tenant])) {
-                throw new Exception("Error di tabel pembayaran: " . $stmt2->errorInfo()[2]);
-            }
+            // Akun penjual dihapus terakhir (setelah tenant yang menunjuk ke dia hilang)
+            $this->pdo->prepare("DELETE FROM pengguna WHERE id_pengguna = ?")
+                ->execute([$info['id_pengguna']]);
 
-            // 3. Hapus Pesanan
-            $stmt3 = $this->pdo->prepare("DELETE FROM pesanan WHERE id_tenant = ?");
-            if (!$stmt3->execute([$id_tenant])) {
-                throw new Exception("Error di tabel pesanan: " . $stmt3->errorInfo()[2]);
-            }
-
-            // 4. Hapus Menu
-            $stmt4 = $this->pdo->prepare("DELETE FROM menu WHERE id_tenant = ?");
-            if (!$stmt4->execute([$id_tenant])) {
-                throw new Exception("Error di tabel menu: " . $stmt4->errorInfo()[2]);
-            }
-
-            // 5. Hapus Tenant
-            $stmt5 = $this->pdo->prepare("DELETE FROM tenant WHERE id_tenant = ?");
-            if (!$stmt5->execute([$id_tenant])) {
-                throw new Exception("Error di tabel tenant: " . $stmt5->errorInfo()[2]);
-            }
-
-            // 6. Hapus Pengguna
-            $stmt6 = $this->pdo->prepare("DELETE FROM pengguna WHERE id_pengguna = ?");
-            if (!$stmt6->execute([$info['id_pengguna']])) {
-                throw new Exception("Error di tabel pengguna: " . $stmt6->errorInfo()[2]);
-            }
-
-            // Jika ke-6 langkah di atas lolos tanpa error, simpan permanen
             $this->pdo->commit();
-            return $info['qr_pembayaran'];
-
+            return (string) ($info['qr_pembayaran'] ?? '');
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
@@ -224,33 +210,35 @@ public function hapus($id_tenant) {
         }
     }
 
-  public function getTenantByUserId(string $id_pengguna) {
-    try {
-      // Ubah dari SELECT id_tenant menjadi SELECT * untuk mengambil seluruh kolom satu baris data
-      $sql = "SELECT * FROM tenant WHERE id_pengguna = :id_pengguna LIMIT 1";
-      $stmt = $this->pdo->prepare($sql);
-      $stmt->execute([':id_pengguna' => $id_pengguna]);
+    public function getTenantByUserId(string $id_pengguna)
+    {
+        try {
+            // Ubah dari SELECT id_tenant menjadi SELECT * untuk mengambil seluruh kolom satu baris data
+            $sql = "SELECT * FROM tenant WHERE id_pengguna = :id_pengguna LIMIT 1";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([':id_pengguna' => $id_pengguna]);
 
-      // Mengembalikan satu baris data lengkap dalam bentuk array asosiatif (misal: ['id_tenant' => 1, 'nama_tenant' => '...', 'id_pengguna' => '...', dsb])
-      return $stmt->fetch(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) {
-      return null;
+            // Mengembalikan satu baris data lengkap dalam bentuk array asosiatif (misal: ['id_tenant' => 1, 'nama_tenant' => '...', 'id_pengguna' => '...', dsb])
+            return $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            return null;
+        }
     }
-  }
 
-  public function updateOperationalStatus(string $id_tenant, string $status) {
-    try {
-      // Sesuaikan nama kolom status dan tabel dengan database kamu
-      // Contoh: tabel 'tenant', kolom 'status' atau 'is_active', dan primary key 'id_tenant'
-      $sql = "UPDATE tenant SET status_tenant = :status WHERE id_tenant = :id_tenant";
-      $stmt = $this->pdo->prepare($sql);
+    public function updateOperationalStatus(string $id_tenant, string $status)
+    {
+        try {
+            // Sesuaikan nama kolom status dan tabel dengan database kamu
+            // Contoh: tabel 'tenant', kolom 'status' atau 'is_active', dan primary key 'id_tenant'
+            $sql = "UPDATE tenant SET status_tenant = :status WHERE id_tenant = :id_tenant";
+            $stmt = $this->pdo->prepare($sql);
 
-      return $stmt->execute([
-        ':status' => $status,
-        ':id_tenant' => $id_tenant
-      ]);
-    } catch (PDOException $e) {
-      return false;
+            return $stmt->execute([
+                ':status' => $status,
+                ':id_tenant' => $id_tenant
+            ]);
+        } catch (PDOException $e) {
+            return false;
+        }
     }
-  }
 }

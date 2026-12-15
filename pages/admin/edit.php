@@ -95,7 +95,7 @@ if (!$tenant) {
 
       <!-- Aksi -->
       <div class="flex items-center justify-end gap-5 pt-1">
-        <a href="#" class="text-xs font-medium text-slate-700 hover:text-ink">Batal</a>
+        <a href="dashboard.php" class="text-xs font-medium text-slate-700 hover:text-ink">Batal</a>
         <button type="submit"
           class="bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg px-5 py-2.5 transition">
           Simpan Perubahan

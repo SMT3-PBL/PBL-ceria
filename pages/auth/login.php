@@ -34,10 +34,6 @@ require __DIR__ . '/../../includes/header.php';
       <p><label for="password" class="mb-1.5 block text-sm font-semibold text-ink">Kata Sandi</label>
         <span class="relative block">
           <input type="password" id="password" name="password" required autocomplete="current-password" class="h-11 w-full rounded-lg border border-outline bg-white px-3 text-base text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 pr-12">
-          <button type="button" id="lihat" data-toggle-password="#password" aria-label="Tampilkan kata sandi" class="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-soft"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg></button>
         </span>
       </p>
 
