@@ -94,13 +94,12 @@ if ($metode === 'qris') {
 }
 
 // 4. Simpan lewat model (transaksi diurus di dalam Pesanan::buat)
-//    Catatan sekarang per menu (di $baris), jadi catatan pesanan diisi null.
+//    Catatan disimpan per menu (di $baris), jadi tidak ada catatan level pesanan.
 try {
   $idPesanan = Pesanan::buat(
     $pdo,
     $idTenant,
     (int)$sesi['id_sesi'],
-    null,
     $metode,
     (float)$total,
     $namaFileBukti,
