@@ -75,7 +75,7 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
     </div>
   </header>
 
-    <!-- Header Buyer / Pembeli (Tanpa Tombol Logout) -->
+  <!-- Header Buyer / Pembeli (Tanpa Tombol Logout) -->
   <?php elseif ($role === 'buyer'):
     $sesi = sesi_pembeli();
     $nama = (string) ($sesi['nama_pembeli'] ?? '');
@@ -104,7 +104,7 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
         <?php endforeach; ?>
       </nav>
 
-      <!-- Informasi Pelanggan & Tombol Keluar -->
+      <!-- Informasi Pelanggan -->
       <div class="ml-auto flex items-center gap-3 lg:ml-auto">
         <span class="whitespace-nowrap rounded-full border border-line bg-soft px-3 py-1 text-xs font-bold text-ink">
           Meja No. <span data-pemesan-meja><?= e($sesi['no_meja'] ?? '-') ?></span>
@@ -113,7 +113,8 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
         <p
           class="hidden items-center gap-3 whitespace-nowrap border-l border-line pl-3 text-right text-sm leading-tight lg:flex">
           <span>
-            <span class="block font-bold text-ink" data-pemesan-nama><?= e($nama) ?></span>
+            <span class="block font-bold text-ink"
+              data-pemesan-nama><?= e($nama !== '' ? $nama : 'Pengunjung') ?></span>
           </span>
           <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
         </p>
@@ -121,7 +122,7 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
     </div>
   </header>
 
-    <!-- Header Seller || Admin -->
+  <!-- Header Seller || Admin -->
   <?php elseif ($role === 'seller' || $role === 'admin'):
     $penjual = $role === 'seller';
     $menuStaf = $penjual
@@ -170,16 +171,6 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
             <span class="block font-bold text-ink"><?= e($tenant['nama_tenant'] ?? '-') ?></span>
             <span class="block text-xs text-muted">Tenant #<?= (int) ($tenant['id_tenant'] ?? 0) ?></span>
           </span>
-        </a>
-
-        <!-- Navigasi Staf -->
-        <!-- <nav aria-label="Navigasi utama"
-          class="order-3 -mx-4 mt-2 flex w-[calc(100%+2rem)] border-t border-line/60 px-4 text-sm font-semibold lg:order-none lg:mx-0 lg:ml-auto lg:mt-0 lg:w-auto lg:border-0 lg:px-0">
-          <?php foreach ($menuStaf as $kunci => [$tujuan, $label]): ?>
-            <a href="<?= url($tujuan) ?>" <?= $active === $kunci ? ' aria-current="page"' : '' ?>
-              class="flex-1 border-b-2 border-transparent whitespace-nowrap px-1 py-3 text-center text-muted hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary lg:flex-none lg:px-1 lg:py-2 lg:mx-3"><?= $label ?></a>
-          <?php endforeach; ?>
-        </nav> -->
           <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
         </p>
         <?php else: ?>
@@ -199,3 +190,66 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
   </header>
 
   <?php endif; ?>
+
+  <script>
+  (() => {
+    let tombol, isiAsli;
+
+    function setLoading(loading) {
+      const body = document.body;
+      body.inert = loading;
+      body.style.transition = 'opacity .15s';
+      body.style.opacity = loading ? '.5' : '';
+      document.documentElement.style.cursor = loading ? 'wait' : '';
+    }
+    window.setLoading = setLoading;
+
+    function loadingTombol(btn) {
+      tombol = btn;
+      isiAsli = btn.innerHTML;
+      btn.disabled = true;
+      btn.style.opacity = '.7';
+      btn.innerHTML = `
+      <span style="display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap">
+        <svg class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" opacity=".3"/>
+          <path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round"/>
+        </svg>
+        Memproses...
+      </span>`;
+    }
+
+    // Pindah lewat link
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (a.target === '_blank' || a.hasAttribute('download') || a.getAttribute('href').startsWith('#')) return;
+      setTimeout(() => {
+        if (!e.defaultPrevented) setLoading(true);
+      }, 0);
+    });
+
+    // Kirim form
+    document.addEventListener('submit', e => {
+      const form = e.target;
+      const btn = e.submitter;
+      if (form.target === '_blank' || form.getAttribute('method') === 'dialog') return;
+      setTimeout(() => {
+        if (e.defaultPrevented) return;
+        setLoading(true);
+        if (btn) loadingTombol(btn);
+      }, 0);
+    });
+
+    // Normalkan lagi kalau user kembali lewat tombol Back
+    window.addEventListener('pageshow', () => {
+      setLoading(false);
+      if (tombol) {
+        tombol.disabled = false;
+        tombol.style.opacity = '';
+        tombol.innerHTML = isiAsli;
+        tombol = null;
+      }
+    });
+  })();
+  </script>

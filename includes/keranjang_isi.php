@@ -10,6 +10,7 @@ if (empty($itemKeranjang)): ?>
 <?php else:
   foreach ($itemKeranjang as $idItem => $item):
     $subtotalItem = $item['harga'] * $item['jumlah'];
+    $catatanItem  = (string)($item['catatan'] ?? '');
   ?>
 <li class="py-3 text-sm">
   <div class="flex items-center justify-between gap-2">
@@ -26,6 +27,14 @@ if (empty($itemKeranjang)): ?>
         class="grid size-8 place-items-center rounded bg-surface text-base font-bold text-ink hover:bg-line transition">+</button>
     </div>
   </div>
+
+  <!-- Catatan untuk menu ini (kolom muncul setelah "+ Catatan" diklik) -->
+  <button type="button" data-buka-catatan class="mt-1 text-xs font-semibold text-primary"
+    <?= $catatanItem !== '' ? 'hidden' : '' ?>>+ Catatan</button>
+  <textarea data-catatan="<?= (int)$idItem ?>" name="catatan[<?= (int)$idItem ?>]" form="form-lanjut" rows="2"
+    maxlength="200" placeholder="Mis. tanpa sambal" aria-label="Catatan <?= e($item['nama_menu']) ?>"
+    <?= $catatanItem === '' ? 'hidden' : '' ?>
+    class="mt-2 w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"><?= e($catatanItem) ?></textarea>
 </li>
 <?php endforeach;
 endif;

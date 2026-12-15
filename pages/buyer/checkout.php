@@ -28,8 +28,7 @@ foreach ($itemCheckout as $item) {
   $totalTagihan += $item['harga'] * $item['jumlah'];
 }
 
-$tenantNama     = $tenantTerpilih['nama_tenant'];
-$catatanPesanan = trim((string)($_SESSION['cart_catatan'][$idTenant] ?? ''));
+$tenantNama = $tenantTerpilih['nama_tenant'];
 $qrPath     = !empty($tenantTerpilih['qr_pembayaran'])
   ? 'uploads/qris/' . $tenantTerpilih['qr_pembayaran']
   : null;
@@ -146,25 +145,22 @@ $sesi = sesi_pembeli();
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Menu Yang Dipesan</h2>
         <ul class="mt-3 divide-y divide-slate-100 text-sm">
           <?php foreach ($itemCheckout as $item): ?>
-          <li class="flex justify-between py-2">
-            <div>
+          <li class="flex justify-between gap-3 py-2">
+            <div class="min-w-0">
               <p class="font-semibold text-slate-900"><?= (int)$item['jumlah'] ?>x <?= e($item['nama_menu']) ?></p>
               <p class="text-xs text-slate-400">@ Rp<?= number_format($item['harga'], 0, ',', '.') ?></p>
+              <?php if (!empty($item['catatan'])): ?>
+              <p class="mt-1 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">Catatan: <?= e($item['catatan']) ?>
+              </p>
+              <?php endif; ?>
             </div>
-            <span class="font-semibold text-slate-900">
+            <span class="shrink-0 font-semibold text-slate-900">
               Rp<?= number_format($item['harga'] * $item['jumlah'], 0, ',', '.') ?>
             </span>
           </li>
           <?php endforeach; ?>
         </ul>
       </div>
-
-      <?php if ($catatanPesanan !== ''): ?>
-      <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-700">Catatan Pesanan</h2>
-        <p class="mt-1 text-amber-900"><?= e($catatanPesanan) ?></p>
-      </div>
-      <?php endif; ?>
 
       <div class="rounded-lg bg-slate-50 p-3">
         <div class="flex justify-between text-base font-bold text-slate-900">
@@ -184,24 +180,66 @@ function switchMetode(metode) {
   const lblQris = document.getElementById('lblQris');
   const lblTunai = document.getElementById('lblTunai');
 
-  if (metode === 'qris') {
-    boxQris.classList.remove('hidden');
-    boxTunai.classList.add('hidden');
-    inputBukti.required = true;
+  const dasar =
+    'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 p-3 text-sm font-semibold transition ';
+  const aktif = dasar + 'border-blue-600 bg-blue-50/60 text-blue-700';
+  const nonAktif = dasar + 'border-slate-200 text-slate-600 hover:bg-slate-50';
 
-    lblQris.className =
-      'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-blue-600 bg-blue-50/60 p-3 text-sm font-semibold text-blue-700 transition';
-    lblTunai.className =
-      'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-200 p-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50';
-  } else {
-    boxQris.classList.add('hidden');
-    boxTunai.classList.remove('hidden');
-    inputBukti.required = false;
-
-    lblTunai.className =
-      'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-blue-600 bg-blue-50/60 p-3 text-sm font-semibold text-blue-700 transition';
-    lblQris.className =
-      'flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-slate-200 p-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50';
-  }
+  const qris = metode === 'qris';
+  boxQris.classList.toggle('hidden', !qris);
+  boxTunai.classList.toggle('hidden', qris);
+  inputBukti.required = qris;
+  lblQris.className = qris ? aktif : nonAktif;
+  lblTunai.className = qris ? nonAktif : aktif;
 }
+
+// ---------- Cegah klik dua kali + loading ----------
+(() => {
+  const form = document.querySelector('form[enctype="multipart/form-data"]');
+  const btn = form.querySelector('button[type="submit"]');
+  const isiAwal = btn.innerHTML;
+  let sedangKirim = false;
+
+  // Selama loading, area form dan navigasi tidak bisa diklik
+  function kunci(aktif) {
+    const area = [
+      document.getElementById('lblQris'),
+      document.getElementById('lblTunai'),
+      document.getElementById('boxQris'),
+      ...document.querySelectorAll('header a, header button, nav a')
+    ];
+    area.forEach(el => {
+      el.style.pointerEvents = aktif ? 'none' : '';
+      el.style.opacity = aktif ? '.6' : '';
+    });
+  }
+
+  form.addEventListener('submit', e => {
+    if (sedangKirim) {
+      e.preventDefault();
+      return;
+    }
+    sedangKirim = true;
+
+    btn.disabled = true;
+    btn.classList.add('cursor-not-allowed', 'opacity-70');
+    btn.innerHTML = `
+      <svg class="size-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".3"/>
+        <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      Memproses pesanan...`;
+    kunci(true);
+  });
+
+  // Kalau kembali lewat tombol Back, normalkan lagi
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    sedangKirim = false;
+    btn.disabled = false;
+    btn.classList.remove('cursor-not-allowed', 'opacity-70');
+    btn.innerHTML = isiAwal;
+    kunci(false);
+  });
+})();
 </script>
