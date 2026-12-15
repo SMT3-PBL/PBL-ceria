@@ -30,13 +30,13 @@ class Pesanan {
   /**
    * Buat pesanan beserta detail item dalam satu transaksi.
    * $baris: tiap elemen berisi id_menu, nama_menu, harga, jumlah, subtotal, catatan (boleh null).
+   * Catatan disimpan per item di detail_pesanan (tabel pesanan tidak punya kolom catatan).
    * Mengembalikan id_pesanan baru. Melempar exception jika gagal (sudah di-rollback).
    */
   public static function buat(
     PDO $pdo,
     int $idTenant,
     int $idSesi,
-    ?string $catatan,
     string $metode,
     float $total,
     ?string $buktiBayar,
@@ -56,11 +56,11 @@ class Pesanan {
       $noAntrean = (int) $st->fetchColumn();
 
       $st = $pdo->prepare(
-        'INSERT INTO pesanan (no_antrean, id_tenant, id_sesi, catatan,
+        'INSERT INTO pesanan (no_antrean, id_tenant, id_sesi,
                               metode_bayar, jumlah_bayar, bukti_bayar)
-         VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id_pesanan'
+         VALUES (?, ?, ?, ?, ?, ?) RETURNING id_pesanan'
       );
-      $st->execute([$noAntrean, $idTenant, $idSesi, $catatan, $metode, $total, $buktiBayar]);
+      $st->execute([$noAntrean, $idTenant, $idSesi, $metode, $total, $buktiBayar]);
       $idPesanan = (int) $st->fetchColumn();
 
       $stDetail = $pdo->prepare(
@@ -104,7 +104,11 @@ class Pesanan {
     return $stmt->fetch(PDO::FETCH_ASSOC) ?: ['pendapatan' => 0, 'pesanan_aktif' => 0, 'porsi' => 0];
   }
 
-  /** Daftar pesanan tenant, dengan filter status dan pencarian. */
+  /**
+   * Daftar pesanan tenant, dengan filter status dan pencarian.
+   * Kolom 'catatan' di hasil = gabungan catatan semua item ("Nama menu: catatan; ..."),
+   * null jika tidak ada item yang punya catatan.
+   */
   public static function daftar(PDO $pdo, int $idTenant, string $filterStatus = 'aktif', string $cari = ''): array {
     $where = ['p.id_tenant = ?'];
     $params = [$idTenant];
@@ -122,17 +126,19 @@ class Pesanan {
     }
 
     $stmt = $pdo->prepare(
-      "SELECT p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan, p.catatan,
+      "SELECT p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan,
             s.nama AS nama_pembeli, s.no_meja,
             p.metode_bayar, p.status_pembayaran, p.bukti_bayar,
             COALESCE(SUM(d.subtotal), 0) AS total,
             COALESCE(SUM(d.jumlah), 0) AS porsi,
-            string_agg(d.nama_menu || ' × ' || d.jumlah, ', ' ORDER BY d.id_detail) AS ringkasan_menu
+            string_agg(d.nama_menu || ' × ' || d.jumlah, ', ' ORDER BY d.id_detail) AS ringkasan_menu,
+            string_agg(d.nama_menu || ': ' || d.catatan, '; ' ORDER BY d.id_detail)
+              FILTER (WHERE NULLIF(TRIM(d.catatan), '') IS NOT NULL) AS catatan
         FROM pesanan p
         JOIN sesi_pembeli s ON s.id_sesi = p.id_sesi
         LEFT JOIN detail_pesanan d ON d.id_pesanan = p.id_pesanan
         WHERE " . implode(' AND ', $where) . "
-        GROUP BY p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan, p.catatan,
+        GROUP BY p.id_pesanan, p.no_antrean, p.status_pesanan, p.tanggal_pesanan,
             s.nama, s.no_meja, p.metode_bayar, p.status_pembayaran, p.bukti_bayar
         ORDER BY CASE p.status_pesanan
             WHEN 'menunggu_pembayaran' THEN 1 WHEN 'diterima' THEN 2
@@ -172,7 +178,7 @@ class Pesanan {
   /** Semua pesanan milik satu sesi pembeli (semua tenant), terbaru dulu. */
   public static function daftarBySesi(PDO $pdo, int $idSesi): array {
     $stmt = $pdo->prepare(
-      "SELECT p.id_pesanan, p.no_antrean, p.id_tenant, p.status_pesanan, p.tanggal_pesanan, p.catatan,
+      "SELECT p.id_pesanan, p.no_antrean, p.id_tenant, p.status_pesanan, p.tanggal_pesanan,
               t.nama_tenant, p.metode_bayar, p.status_pembayaran
          FROM pesanan p
          JOIN tenant t ON t.id_tenant = p.id_tenant

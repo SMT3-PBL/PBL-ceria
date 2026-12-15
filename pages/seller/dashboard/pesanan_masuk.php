@@ -102,7 +102,11 @@ require __DIR__ . '/../../../includes/header.php';
           <?php foreach ($detail as $item): ?>
           <li class="flex items-center justify-between gap-3 py-3 text-sm">
             <span><b><?= (int) $item['jumlah'] ?>×</b> <?= e($item['nama_menu']) ?><small
-                class="mt-1 block text-muted"><?= rupiah($item['harga_satuan']) ?> / porsi</small></span>
+                class="mt-1 block text-muted"><?= rupiah($item['harga_satuan']) ?> / porsi</small>
+              <?php if (!empty($item['catatan'])): ?>
+              <small class="mt-1 block font-semibold text-amber-800">Catatan: <?= e($item['catatan']) ?></small>
+              <?php endif; ?>
+            </span>
             <b class="shrink-0"><?= rupiah($item['subtotal']) ?></b>
           </li>
           <?php endforeach; ?>
@@ -291,6 +295,10 @@ require __DIR__ . '/../../../includes/header.php';
         <p class="text-[10px] font-extrabold uppercase tracking-wide text-muted">Rincian menu pesanan</p>
         <p class="mt-1 line-clamp-2 min-h-5 text-sm text-muted">
           <?= e($p['ringkasan_menu'] ?: 'Belum ada rincian menu') ?></p>
+        <?php if (!empty($p['catatan_menu'])): ?>
+        <p class="mt-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900">Catatan:
+          <?= e($p['catatan_menu']) ?></p>
+        <?php endif; ?>
         <?php if (!empty($p['catatan'])): ?>
         <p class="mt-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900">Catatan:
           <?= e($p['catatan']) ?></p>
@@ -372,8 +380,6 @@ require __DIR__ . '/../../../includes/header.php';
     </div>
   </aside>
   <?php endif; ?>
-
-</main>
 
 </main>
 
