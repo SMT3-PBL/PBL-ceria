@@ -79,7 +79,7 @@ INSERT INTO sesi_pembeli (token_sesi_hash, dibuat_pada, kadaluwarsa_pada, status
   ('3396e213d2123bceefec35a5194e49ff03db0347d7476d6a62b9160ff9779694', now() - interval '40 minutes',  now() + interval '80 minutes',  'aktif',       '12', 'Rizky Pratama'),
   ('11b3a961cc873069b9880fe2a58117a2ef12b7cc2e5e6dffd539ffb11c898c57', now() - interval '25 minutes',  now() + interval '95 minutes',  'aktif',       '5',  'Dewi Lestari'),
   ('11c65d9d7de876346e35f3c8f3f8d9af4714c0494ca883cfe7630e8c6b337091', now() - interval '3 hours',     now() - interval '1 hour',      'selesai',     '3',  'Bagas Saputra'),
-  ('fba8758c9ac349ad764ba2493cccdf6c1223421c8f2215cd244c6f7e5576c87d', now() - interval '15 minutes',  now() + interval '105 minutes', 'aktif',       '7',  'Putri Ayu'),
+  ('fba8758c9ac349ad764ba2493cccdf6c1223421c8f2215cd244c6f7e5576c87d', now() - insterval '15 minutes',  now() + interval '105 minutes', 'aktif',       '7',  'Putri Ayu'),
   ('c199df25af435fd567de428a61f64523c4cb644aca6dcb47326464c1bfacdcc4', now() - interval '1 day',       now() - interval '22 hours',    'kedaluwarsa', '9',  NULL);
 
 -- ---------------------------------------------------------------------

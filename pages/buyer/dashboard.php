@@ -8,8 +8,8 @@ require __DIR__ . '/../../includes/header.php';
 
 <main class="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-8 sm:py-14">
   <section class="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
-    <h1 class="text-2xl font-bold tracking-tight text-ink">Selamat Datang</h1>
-    <p class="mb-6 mt-1 text-sm text-muted">Isi nomor meja dan nama Anda sebelum memilih tenant dan menu.</p>
+    <h1 class="text-2xl font-bold tracking-tight text-ink text-center">Selamat Datang</h1>
+    <p class="mb-6 mt-1 text-sm text-muted text-center">Isi nomor meja dan nama Anda sebelum memilih tenant dan menu.</p>
 
     <!-- Input No.Meja -->
     <form id="formIdentitas" action="<?= url('pages/buyer/handlers/mulai_sesi.php') ?>" method="post" class="space-y-4">
@@ -18,7 +18,7 @@ require __DIR__ . '/../../includes/header.php';
         <input type="text" id="no_meja" name="no_meja" inputmode="numeric" autocomplete="off" required
           class="h-11 w-full rounded-lg border border-line bg-white px-3 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           placeholder="Contoh: 12">
-        <small class="mt-1 block text-xs text-muted">Isi sesuai nomor meja tempat Anda duduk.</small>
+        <small class="mt-1 block text-xs text-muted text-center">Isi sesuai nomor meja tempat Anda duduk.</small>
       </p>
       <!-- Input Nama -->
       <p>
