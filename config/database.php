@@ -6,7 +6,7 @@ $user = "neondb_owner";
 $pass = "npg_vlUTY3V0GDSs";
 
 // Endpoint ID = subdomain paling depan, tanpa "-pooler"
-$endpointId = "ep-dark-river-bitbocw2";
+$endpointId = "ep-dark-river-bitbocw2-pooler";
 
 try {
     $dsn = "pgsql:host=$host;port=$port;dbname=$db;sslmode=require;options='endpoint=$endpointId'";
