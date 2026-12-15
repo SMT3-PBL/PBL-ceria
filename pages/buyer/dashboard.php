@@ -28,9 +28,19 @@ require __DIR__ . '/../../includes/header.php';
           placeholder="Nama Anda">
       </p>
       <!-- Submit -->
-      <button type="submit"
-        class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-white transition hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 shadow-sm">
-        Mulai Memesan <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      <!-- Submit -->
+      <button type="submit" id="btnMulai"
+        class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-white transition hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 shadow-sm disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:bg-primary">
+
+        <!-- Spinner, tersembunyi sampai loading -->
+        <svg id="spinner" class="hidden size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z" />
+        </svg>
+
+        <span id="btnText">Mulai Memesan</span>
+
+        <svg id="arrowIcon" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h14" />
           <path d="m12 5 7 7-7 7" />

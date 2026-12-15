@@ -14,7 +14,7 @@ class Pesanan {
     'diterima' => 'Diterima',
     'diproses' => 'Diproses',
     'siap_diambil' => 'Siap Diambil',
-    'selesai' => 'Selesai',
+    'selesai' => 'Diambil',
     'dibatalkan' => 'Ditolak',
   ];
 
@@ -29,7 +29,7 @@ class Pesanan {
 
   /**
    * Buat pesanan beserta detail item dalam satu transaksi.
-   * $baris: tiap elemen berisi id_menu, nama_menu, harga, jumlah, subtotal.
+   * $baris: tiap elemen berisi id_menu, nama_menu, harga, jumlah, subtotal, catatan (boleh null).
    * Mengembalikan id_pesanan baru. Melempar exception jika gagal (sudah di-rollback).
    */
   public static function buat(
@@ -64,8 +64,8 @@ class Pesanan {
       $idPesanan = (int) $st->fetchColumn();
 
       $stDetail = $pdo->prepare(
-        'INSERT INTO detail_pesanan (id_pesanan, id_menu, nama_menu, harga_satuan, jumlah, subtotal)
-         VALUES (?, ?, ?, ?, ?, ?)'
+        'INSERT INTO detail_pesanan (id_pesanan, id_menu, nama_menu, harga_satuan, jumlah, subtotal, catatan)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
       );
       foreach ($baris as $b) {
         $stDetail->execute([
@@ -75,6 +75,7 @@ class Pesanan {
           $b['harga'],
           $b['jumlah'],
           $b['subtotal'],
+          $b['catatan'] ?? null,
         ]);
       }
 
@@ -190,7 +191,7 @@ class Pesanan {
     }
     $in = implode(',', array_fill(0, count($idPesanan), '?'));
     $stmt = $pdo->prepare(
-      "SELECT id_pesanan, nama_menu, harga_satuan, jumlah, subtotal
+      "SELECT id_pesanan, nama_menu, harga_satuan, jumlah, subtotal, catatan
          FROM detail_pesanan WHERE id_pesanan IN ($in) ORDER BY id_detail ASC"
     );
     $stmt->execute($idPesanan);
@@ -214,7 +215,7 @@ class Pesanan {
   /** Item menu dalam satu pesanan. */
   public static function item(PDO $pdo, int $idPesanan): array {
     $stmt = $pdo->prepare(
-      'SELECT nama_menu, harga_satuan, jumlah, subtotal FROM detail_pesanan WHERE id_pesanan = ? ORDER BY id_detail ASC'
+      'SELECT nama_menu, harga_satuan, jumlah, subtotal, catatan FROM detail_pesanan WHERE id_pesanan = ? ORDER BY id_detail ASC'
     );
     $stmt->execute([$idPesanan]);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);

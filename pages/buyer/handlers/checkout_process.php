@@ -55,18 +55,19 @@ foreach ($itemCheckout as $idMenu => $item) {
   $jumlah   = max(1, (int)$item['jumlah']);
   $subtotal = $menu['harga'] * $jumlah;
   $total   += $subtotal;
+
+  // Catatan per menu (opsional; kosong = NULL)
+  $catatanItem = mb_substr(trim((string)($item['catatan'] ?? '')), 0, 200);
+
   $baris[]  = [
     'id_menu'   => (int)$idMenu,
     'nama_menu' => $menu['nama_menu'],
     'harga'     => $menu['harga'],
     'jumlah'    => $jumlah,
     'subtotal'  => $subtotal,
+    'catatan'   => $catatanItem !== '' ? $catatanItem : null,
   ];
 }
-
-// Catatan untuk pesanan ini (satu catatan per tenant, opsional; kosong = NULL)
-$catatanPesanan = mb_substr(trim((string)($_SESSION['cart_catatan'][$idTenant] ?? '')), 0, 200);
-$catatanPesanan = $catatanPesanan !== '' ? $catatanPesanan : null;
 
 // 3. Validasi & simpan bukti bayar (hanya QRIS)
 $namaFileBukti = null;
@@ -93,12 +94,13 @@ if ($metode === 'qris') {
 }
 
 // 4. Simpan lewat model (transaksi diurus di dalam Pesanan::buat)
+//    Catatan sekarang per menu (di $baris), jadi catatan pesanan diisi null.
 try {
   $idPesanan = Pesanan::buat(
     $pdo,
     $idTenant,
     (int)$sesi['id_sesi'],
-    $catatanPesanan,
+    null,
     $metode,
     (float)$total,
     $namaFileBukti,
@@ -113,7 +115,6 @@ try {
 foreach (array_keys($itemCheckout) as $idMenu) {
   unset($_SESSION['cart'][$idMenu]);
 }
-unset($_SESSION['cart_catatan'][$idTenant]);
 
 header('Location: ' . url('pages/buyer/status.php?id_pesanan=' . $idPesanan));
 exit;
