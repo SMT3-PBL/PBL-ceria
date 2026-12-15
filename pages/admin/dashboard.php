@@ -137,42 +137,7 @@ $daftarTenant = $tenantModel->semua();
     </div>
   </div>
 </div>
-
-<script>
-  const modal = document.getElementById('confirmModal');
-  const msgEl = document.getElementById('confirmMessage');
-  const btnYes = document.getElementById('confirmYes');
-  const btnCancel = document.getElementById('confirmCancel');
-  let activeForm = null;
-
-  document.querySelectorAll('form[data-confirm]').forEach(form => {
-    form.addEventListener('submit', function(e) {
-      e.preventDefault();
-      activeForm = this;
-      msgEl.textContent = this.dataset.confirm;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    });
-  });
-
-  btnCancel.addEventListener('click', () => {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    activeForm = null;
-  });
-
-  btnYes.addEventListener('click', () => {
-    if (activeForm) {
-      // Tambahkan input hidden 'hapus' karena submit via JS tidak membawa value tombol submit
-      const hiddenInput = document.createElement('input');
-      hiddenInput.type = 'hidden';
-      hiddenInput.name = 'hapus';
-      hiddenInput.value = '1';
-      activeForm.appendChild(hiddenInput);
-      activeForm.submit();
-    }
-  });
-</script>
+<script src="../../assets/js/adminDashboard.js"></script>
 </body>
 
 </html>
