@@ -64,9 +64,6 @@ foreach ($itemKeranjang as $item) {
   $total += $item['harga'] * $item['jumlah'];
 }
 
-// Satu catatan untuk seluruh pesanan tenant ini
-$catatanKeranjang = (string)($_SESSION['cart_catatan'][$tenant_id] ?? '');
-
 require __DIR__ . '/../../includes/header.php';
 ?>
 <main
@@ -184,16 +181,6 @@ require __DIR__ . '/../../includes/header.php';
       <?php require __DIR__ . '/../../includes/keranjang_isi.php'; ?>
     </ul>
 
-    <!-- Catatan untuk seluruh pesanan tenant ini (muncul kalau keranjang ada isinya) -->
-    <div id="catatan-wrap" class="mt-4 space-y-2" <?= empty($itemKeranjang) ? 'hidden' : '' ?>>
-      <label for="catatan-pesanan" class="block text-xs font-bold uppercase tracking-wider text-muted">Catatan
-        Pesanan</label>
-      <!-- Ikut terkirim bersama tombol Lanjut Pembayaran (form="form-lanjut") -->
-      <textarea id="catatan-pesanan" name="catatan" form="form-lanjut" rows="2" maxlength="200"
-        placeholder="Mis. tanpa sambal, es batu dipisah"
-        class="w-full resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"><?= e($catatanKeranjang) ?></textarea>
-    </div>
-
     <div class="mt-4 rounded-lg bg-surface p-3 text-sm">
       <p class="flex justify-between font-bold text-ink">
         <span>Total Tagihan</span>
@@ -222,6 +209,7 @@ require __DIR__ . '/../../includes/header.php';
 
   let antrean = Promise.resolve(); // request keranjang dikirim berurutan
   let tertunda = 0; // jumlah request keranjang yang belum selesai
+  let sedangLanjut = false; // true kalau "Lanjut Pembayaran" sedang loading
 
   // ---------- Util ----------
   async function kirim(data) {
@@ -281,6 +269,33 @@ require __DIR__ . '/../../includes/header.php';
     });
   }
 
+  // Isi keranjang dirender ulang dari server, tapi kolom catatan yang sedang
+  // terbuka dan isi ketikannya dipertahankan supaya tidak hilang
+  function renderKeranjang(html) {
+    const list = $('#keranjang-list');
+    const terbuka = $$('[data-catatan]:not([hidden])', list).map(ta => ({
+      id: ta.dataset.catatan,
+      isi: ta.value,
+      fokus: ta === document.activeElement
+    }));
+    list.innerHTML = html;
+    terbuka.forEach(({
+      id,
+      isi,
+      fokus
+    }) => {
+      const ta = $(`[data-catatan="${id}"]`, list);
+      if (!ta) return;
+      ta.value = isi;
+      ta.hidden = false;
+      ta.previousElementSibling.hidden = true;
+      if (fokus) {
+        ta.focus();
+        ta.setSelectionRange(isi.length, isi.length);
+      }
+    });
+  }
+
   // Perbarui perubahan angka langsung (tanpa menunggu server) supaya terasa cepat
   function optimis(action, idMenu) {
     const ctl = $(`[data-menu-ctl="${idMenu}"]`);
@@ -296,11 +311,10 @@ require __DIR__ . '/../../includes/header.php';
     if (res.badges) renderBadges(res.badges);
     if (tenant !== tenantAktif()) return; // user sudah pindah tenant
     $$('[data-menu-ctl]').forEach(ctl => setControl(ctl, res.qty[ctl.dataset.menuCtl] || 0));
-    $('#keranjang-list').innerHTML = res.html;
+    renderKeranjang(res.html);
     $('#keranjang-jenis').textContent = res.jenis + ' Jenis Menu';
     $('#keranjang-total').textContent = res.total_text;
-    $('#catatan-wrap').hidden = res.jenis === 0;
-    $('#btn-lanjut').disabled = res.jenis === 0;
+    $('#btn-lanjut').disabled = sedangLanjut || res.jenis === 0;
   }
 
   // ---------- Tambah / kurang ----------
@@ -343,35 +357,66 @@ require __DIR__ . '/../../includes/header.php';
 
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-cart-action]');
-    if (btn) {
+    if (btn && !sedangLanjut) {
       aksi(btn.dataset.cartAction, btn.dataset.idMenu);
     }
   });
 
-  // ---------- Catatan pesanan (disimpan ke sesi supaya tidak hilang saat pindah tenant) ----------
-  let timerCatatan;
-
-  function simpanCatatan() {
-    const ta = $('#catatan-pesanan');
-    if (!ta) return;
-    const tenant = tenantAktif();
-    antrean = antrean.then(() => kirim({
+  // ---------- Catatan per menu (disimpan ke sesi supaya tidak hilang saat pindah tenant) ----------
+  function simpanCatatan(ta) {
+    clearTimeout(ta._timer);
+    const data = {
       action: 'catatan',
-      id_tenant: tenant,
+      id_tenant: tenantAktif(),
+      id_menu: ta.dataset.catatan,
       catatan: ta.value
-    })).catch(() => {});
+    };
+    antrean = antrean.then(() => kirim(data)).catch(() => {});
   }
+
+  // Klik "+ Catatan" -> tampilkan kolom isinya
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-buka-catatan]');
+    if (!btn) return;
+    btn.hidden = true;
+    btn.nextElementSibling.hidden = false;
+    btn.nextElementSibling.focus();
+  });
   document.addEventListener('input', e => {
-    if (e.target.id === 'catatan-pesanan') {
-      clearTimeout(timerCatatan);
-      timerCatatan = setTimeout(simpanCatatan, 800);
-    }
+    const ta = e.target.closest('[data-catatan]');
+    if (!ta) return;
+    clearTimeout(ta._timer);
+    ta._timer = setTimeout(() => simpanCatatan(ta), 800);
   });
   document.addEventListener('change', e => {
-    if (e.target.id === 'catatan-pesanan') {
-      clearTimeout(timerCatatan);
-      simpanCatatan();
-    }
+    if (e.target.matches('[data-catatan]')) simpanCatatan(e.target);
+  });
+
+  // ---------- Cegah klik dua kali di "Lanjut Pembayaran" ----------
+  document.addEventListener('submit', async e => {
+    if (e.target.id !== 'form-lanjut') return;
+    e.preventDefault();
+    if (sedangLanjut) return;
+    sedangLanjut = true;
+
+    const form = e.target;
+    const btn = $('#btn-lanjut');
+    btn.disabled = true;
+    btn.innerHTML = `
+      <svg class="mr-2 size-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".3"/>
+        <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      Memproses...`;
+
+    await antrean; // tunggu perubahan keranjang selesai tersimpan
+    window.setLoading?.(true); // halaman dipudarkan (script di header.php)
+    form.submit();
+  });
+
+  // Kalau pembeli menekan Back, muat ulang supaya tombol normal lagi
+  window.addEventListener('pageshow', e => {
+    if (e.persisted && sedangLanjut) location.reload();
   });
 
   // ---------- Ganti tenant / kategori tanpa refresh ----------
@@ -410,7 +455,7 @@ require __DIR__ . '/../../includes/header.php';
     const a = e.target.closest('a[data-spa]');
     if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (a.href === location.href) return;
+    if (sedangLanjut || a.href === location.href) return;
     muat(a.href, true);
   });
 

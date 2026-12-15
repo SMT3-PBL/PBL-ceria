@@ -25,19 +25,18 @@ if ($action === 'add') {
         'harga'     => $menu['harga'],
         'id_tenant' => (int)$menu['id_tenant'],
         'jumlah'    => 1,
+        'catatan'   => '',
       ];
     }
   }
 } elseif ($action === 'lanjut' && $id_tenant > 0) {
-  // Tombol Lanjut Pembayaran: simpan catatan pesanan (maks. 200 karakter), lalu ke checkout
-  $catatan = (string)($_POST['catatan'] ?? '');
-  $catatan = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $catatan) ?? '';
-  $catatan = mb_substr(trim($catatan), 0, 200);
-
-  if ($catatan === '') {
-    unset($_SESSION['cart_catatan'][$id_tenant]);
-  } else {
-    $_SESSION['cart_catatan'][$id_tenant] = $catatan;
+  // Tombol Lanjut Pembayaran: simpan catatan tiap menu (maks. 200 karakter), lalu ke checkout
+  foreach ((array)($_POST['catatan'] ?? []) as $idItem => $teks) {
+    if (!is_string($teks) || (int)($_SESSION['cart'][$idItem]['id_tenant'] ?? 0) !== $id_tenant) {
+      continue;
+    }
+    $teks = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $teks) ?? '';
+    $_SESSION['cart'][$idItem]['catatan'] = mb_substr(trim($teks), 0, 200);
   }
 
   // Hanya lanjut kalau keranjang tenant ini ada isinya
@@ -54,23 +53,9 @@ if ($action === 'add') {
     exit;
   }
 } elseif ($action === 'decrease' && isset($_SESSION['cart'][$id_menu])) {
-  $tenantItem = (int)($_SESSION['cart'][$id_menu]['id_tenant'] ?? 0);
-
   $_SESSION['cart'][$id_menu]['jumlah']--;
   if ($_SESSION['cart'][$id_menu]['jumlah'] <= 0) {
     unset($_SESSION['cart'][$id_menu]);
-  }
-
-  // Kalau keranjang tenant ini sudah kosong, catatannya ikut dihapus
-  $masihAda = false;
-  foreach ($_SESSION['cart'] as $sisa) {
-    if ((int)($sisa['id_tenant'] ?? 0) === $tenantItem) {
-      $masihAda = true;
-      break;
-    }
-  }
-  if (!$masihAda) {
-    unset($_SESSION['cart_catatan'][$tenantItem]);
   }
 }
 

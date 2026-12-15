@@ -103,6 +103,7 @@ if ($action === 'add') {
       'nama_menu' => $menu['nama_menu'],
       'harga'     => $menu['harga'],
       'jumlah'    => 1,
+      'catatan'   => '',
     ];
   }
 }
@@ -117,11 +118,10 @@ if ($action === 'decrease') {
 }
 
 if ($action === 'catatan') {
-  $catatan = mb_substr(trim((string)($_POST['catatan'] ?? '')), 0, 200);
-  if ($catatan === '') {
-    unset($_SESSION['cart_catatan'][$idTenant]);
-  } else {
-    $_SESSION['cart_catatan'][$idTenant] = $catatan;
+  // Catatan disimpan di item menu itu sendiri
+  if (isset($_SESSION['cart'][$idMenu]) && (int)$_SESSION['cart'][$idMenu]['id_tenant'] === $idTenant) {
+    $catatan = preg_replace('/[\x00-\x1F\x7F]/u', ' ', (string)($_POST['catatan'] ?? '')) ?? '';
+    $_SESSION['cart'][$idMenu]['catatan'] = mb_substr(trim($catatan), 0, 200);
   }
 }
 

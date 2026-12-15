@@ -13,6 +13,7 @@ $password = $_POST['password'] ?? '';
 
 if ($email === '' || $password === '') {
   $_SESSION['pesan'] = 'Email dan password wajib diisi.';
+  $_SESSION['login_email'] = $email; // supaya email tidak perlu diketik ulang
   header('Location: ../login.php');
   exit;
 }
@@ -26,6 +27,7 @@ try {
     !password_verify($password, $pengguna['password_hash'])
   ) {
     $_SESSION['pesan'] = 'Email atau password salah.';
+    $_SESSION['login_email'] = $email; // supaya email tidak perlu diketik ulang
     header('Location: ../login.php');
     exit;
   }
@@ -47,6 +49,12 @@ try {
     header('Location: ../../admin/dashboard.php');
     exit;
   }
+
+  // Role tidak dikenal: batalkan login supaya halaman tidak kosong
+  session_unset();
+  $_SESSION['pesan'] = 'Akun tidak memiliki akses.';
+  header('Location: ../login.php');
+  exit;
 } catch (PDOException $e) {
   error_log($e->getMessage());
 
