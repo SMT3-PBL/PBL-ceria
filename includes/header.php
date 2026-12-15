@@ -3,7 +3,7 @@ require_once __DIR__ . '/init.php';
 
 $role       = $role ?? 'buyer';
 $active     = $active ?? '';
-$pageTitle  = $pageTitle ?? 'Food Court';
+$pageTitle  = $pageTitle ?? 'Quliner';
 $buyerTheme = in_array($role, ['buyer', 'start'], true);
 
 $ikon = [
@@ -22,7 +22,7 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#004ac6">
-  <title><?= e($pageTitle) ?> | Food Court</title>
+  <title><?= e($pageTitle) ?> | Quliner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -62,7 +62,7 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
     <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
       <span class="flex items-center gap-3 text-lg font-bold tracking-tight text-ink">
         <span class="grid size-10 place-items-center rounded-xl bg-primary text-white"><?= $ikon['garpu'] ?></span>
-        <span>Food Court</span>
+        <span>Quliner</span>
       </span>
 
       <!-- Tombol Login Admin / Penjual di Pojok Kanan Atas -->
@@ -90,7 +90,7 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
         <span
           class="grid size-10 place-items-center rounded-xl bg-primary text-white shadow-sm"><?= $ikon['garpu'] ?></span>
         <span class="leading-tight">
-          <span class="block text-base font-extrabold text-ink">Food Court</span>
+          <span class="block text-base font-extrabold text-ink">Quliner</span>
           <span class="block text-[11px] text-muted">Portal Pembeli</span>
         </span>
       </a>
@@ -143,7 +143,7 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
       <a href="<?= url($beranda) ?>" class="flex shrink-0 items-center gap-3 whitespace-nowrap">
         <span class="grid size-10 place-items-center rounded-xl bg-primary text-white"><?= $ikon['garpu'] ?></span>
         <span class="leading-tight">
-          <span class="block text-base font-extrabold text-ink">Food Court</span>
+          <span class="block text-base font-extrabold text-ink">Quliner</span>
           <span class="block text-[11px] text-muted"><?= $penjual ? 'Portal Penjual' : 'Portal Admin' ?></span>
         </span>
       </a>
@@ -186,7 +186,7 @@ $tenant = ($role === 'seller') ? tenant_aktif() : null;
         <p class="flex items-center gap-3 text-right text-sm leading-tight">
           <span class="hidden sm:block">
             <span class="block font-bold text-ink"><?= e(user()['nama'] ?? 'Admin') ?></span>
-            <span class="block text-xs text-muted">Food Court</span>
+            <span class="block text-xs text-muted">Quliner</span>
           </span>
           <span class="grid size-9 place-items-center rounded-full bg-primary text-white"><?= $ikon['akun'] ?></span>
         </p>

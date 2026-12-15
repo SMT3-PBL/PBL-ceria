@@ -1,12 +1,12 @@
 <?php
-$host = "ep-cold-hat-azf75aet.c-3.ap-southeast-1.aws.neon.tech";
+$host = "ep-dark-river-bitbocw2-pooler.c-5.ap-southeast-1.aws.neon.tech";
 $port = 5432;
 $db   = "pbl-ceria";
-$user = "anu";
-$pass = "npg_sxHPjUCn2cr1";
+$user = "neondb_owner";
+$pass = "npg_vlUTY3V0GDSs";
 
-// Ambil Endpoint ID dari subdomain host paling depan
-$endpointId = "ep-cold-hat-azf75aet";
+// Endpoint ID = subdomain paling depan, tanpa "-pooler"
+$endpointId = "ep-dark-river-bitbocw2-pooler";
 
 try {
     $dsn = "pgsql:host=$host;port=$port;dbname=$db;sslmode=require;options='endpoint=$endpointId'";
