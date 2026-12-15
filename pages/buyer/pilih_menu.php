@@ -106,7 +106,7 @@ require __DIR__ . '/../../includes/header.php';
       <div class="min-w-0">
         <p class="text-xs font-bold uppercase tracking-wider text-primary">Tenant Terpilih</p>
         <h1 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
-          <?= e($tenantTerpilih['nama_tenant'] ?? 'Tenant tidak ditemukan') ?>
+          <?= e($tenantTerpilih['nama_tenant'] ?? 'Tidak ada tenant yang buka') ?>
         </h1>
       </div>
     </div>
