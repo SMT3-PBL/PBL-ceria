@@ -134,6 +134,7 @@ require __DIR__ . '/../../includes/header.php';
       <?php
         $idMenu = (int)$m['id_menu'];
         $qty    = (int)($_SESSION['cart'][$idMenu]['jumlah'] ?? 0);
+        $tersedia = ($m['status_menu'] ?? '') === 'tersedia';
         ?>
       <li class="flex items-center justify-between gap-3 rounded-xl border border-line bg-white p-4">
         <div class="min-w-0 pr-2">
@@ -143,11 +144,14 @@ require __DIR__ . '/../../includes/header.php';
         </div>
 
         <!-- Tombol Tambah berubah jadi stepper (- jumlah +) setelah masuk keranjang -->
-        <div class="shrink-0" data-menu-ctl="<?= $idMenu ?>" data-qty="<?= $qty ?>">
+        <div class="shrink-0" data-menu-ctl="<?= $idMenu ?>" data-qty="<?= $qty ?>"
+          data-tersedia="<?= $tersedia ? '1' : '0' ?>">
           <div data-role="add" <?= $qty > 0 ? 'hidden' : '' ?>>
             <button type="button" data-cart-action="add" data-id-menu="<?= $idMenu ?>"
-              class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white whitespace-nowrap hover:bg-primary-dark transition shadow-sm">
-              <span>+</span> Tambah
+              <?= !$tersedia ? 'disabled' : '' ?>
+              class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white whitespace-nowrap hover:bg-primary-dark transition shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
+              <span data-add-icon <?= !$tersedia ? 'hidden' : '' ?>>+</span>
+              <span data-add-label><?= $tersedia ? 'Tambah' : 'Habis' ?></span>
             </button>
           </div>
           <div data-role="stepper" <?= $qty > 0 ? '' : 'hidden' ?>>
@@ -159,9 +163,12 @@ require __DIR__ . '/../../includes/header.php';
                 class="w-8 text-center text-sm font-bold text-ink"><?= $qty ?></span>
               <button type="button" data-cart-action="add" data-id-menu="<?= $idMenu ?>"
                 aria-label="Tambah <?= e($m['nama_menu']) ?>"
-                class="grid size-9 place-items-center rounded-md bg-primary text-lg font-bold text-white shadow-sm hover:bg-primary-dark transition">+</button>
+                <?= !$tersedia ? 'disabled' : '' ?>
+                class="grid size-9 place-items-center rounded-md bg-primary text-lg font-bold text-white shadow-sm hover:bg-primary-dark transition disabled:cursor-not-allowed disabled:opacity-50">+</button>
             </div>
           </div>
+          <span data-role="sold-out" <?= $tersedia || $qty <= 0 ? 'hidden' : '' ?>
+            class="mt-1 block text-right text-xs font-semibold text-muted">Habis</span>
         </div>
       </li>
       <?php endforeach; ?>
@@ -260,6 +267,16 @@ require __DIR__ . '/../../includes/header.php';
     $('[data-qty-text]', ctl).textContent = qty;
   }
 
+  function setKetersediaan(ctl, tersedia) {
+    ctl.dataset.tersedia = tersedia ? '1' : '0';
+    const tombolTambah = $('[data-role="add"] button', ctl);
+    tombolTambah.disabled = !tersedia;
+    $('[data-add-icon]', tombolTambah).hidden = !tersedia;
+    $('[data-add-label]', tombolTambah).textContent = tersedia ? 'Tambah' : 'Habis';
+    $('[data-role="stepper"] [data-cart-action="add"]', ctl).disabled = !tersedia;
+    $('[data-role="sold-out"]', ctl).hidden = tersedia || parseInt(ctl.dataset.qty || '0', 10) <= 0;
+  }
+
   function renderBadges(badges) {
     $$('[data-tenant-link]').forEach(a => {
       const n = badges[a.dataset.idTenant] || 0;
@@ -310,7 +327,12 @@ require __DIR__ . '/../../includes/header.php';
     if (!res || tertunda > 0 || res.qty === undefined) return;
     if (res.badges) renderBadges(res.badges);
     if (tenant !== tenantAktif()) return; // user sudah pindah tenant
-    $$('[data-menu-ctl]').forEach(ctl => setControl(ctl, res.qty[ctl.dataset.menuCtl] || 0));
+    $$('[data-menu-ctl]').forEach(ctl => {
+      setControl(ctl, res.qty[ctl.dataset.menuCtl] || 0);
+      if (typeof res.menu_tersedia?.[ctl.dataset.menuCtl] === 'boolean') {
+        setKetersediaan(ctl, res.menu_tersedia[ctl.dataset.menuCtl]);
+      }
+    });
     renderKeranjang(res.html);
     $('#keranjang-jenis').textContent = res.jenis + ' Jenis Menu';
     $('#keranjang-total').textContent = res.total_text;

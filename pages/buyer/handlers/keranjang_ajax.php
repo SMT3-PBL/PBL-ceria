@@ -15,11 +15,16 @@ function kirim_json(array $data, int $kode = 200) {
 }
 
 /** Keadaan keranjang terkini untuk satu tenant (dikirim balik ke browser). */
-function state_keranjang(int $idTenant): array {
+function state_keranjang(PDO $pdo, int $idTenant): array {
   $cart = $_SESSION['cart'] ?? [];
   $itemKeranjang = array_filter($cart, fn($i) => (int)($i['id_tenant'] ?? 0) === $idTenant);
 
   $qty = [];
+  $menuTersedia = [];
+  foreach ((new Menu($pdo))->getMenusByTenant((string)$idTenant) as $menu) {
+    $menuTersedia[(int)$menu['id_menu']] = $menu['status_menu'] === 'tersedia';
+  }
+
   $total = 0;
   foreach ($itemKeranjang as $id => $i) {
     $qty[(int)$id] = (int)$i['jumlah'];
@@ -46,12 +51,14 @@ function state_keranjang(int $idTenant): array {
     'total'      => $total,
     'total_text' => 'Rp' . number_format($total, 0, ',', '.'),
     'badges'     => (object)$badges,
+    'menu_tersedia' => (object)$menuTersedia,
     'html'       => $html,
   ];
 }
 
 function gagal(int $idTenant, string $pesan, int $kode = 422) {
-  kirim_json(state_keranjang($idTenant) + ['ok' => false, 'pesan' => $pesan], $kode);
+  global $pdo;
+  kirim_json(state_keranjang($pdo, $idTenant) + ['ok' => false, 'pesan' => $pesan], $kode);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -125,4 +132,4 @@ if ($action === 'catatan') {
   }
 }
 
-kirim_json(state_keranjang($idTenant) + ['ok' => true]);
+kirim_json(state_keranjang($pdo, $idTenant) + ['ok' => true]);
