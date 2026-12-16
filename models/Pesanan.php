@@ -56,9 +56,9 @@ class Pesanan {
       $noAntrean = (int) $st->fetchColumn();
 
       $st = $pdo->prepare(
-        'INSERT INTO pesanan (no_antrean, id_tenant, id_sesi,
+        'INSERT INTO pesanan (no_antrean, tanggal_antrean, id_tenant, id_sesi,
                               metode_bayar, jumlah_bayar, bukti_bayar)
-         VALUES (?, ?, ?, ?, ?, ?) RETURNING id_pesanan'
+         VALUES (?, CURRENT_DATE, ?, ?, ?, ?, ?) RETURNING id_pesanan'
       );
       $st->execute([$noAntrean, $idTenant, $idSesi, $metode, $total, $buktiBayar]);
       $idPesanan = (int) $st->fetchColumn();
